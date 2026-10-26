@@ -115,14 +115,17 @@ class _MockInterviewScreenState extends ConsumerState<MockInterviewScreen> {
                             height: 52,
                             decoration: BoxDecoration(
                               gradient: const LinearGradient(
-                                colors: [Color(0xFF7C3AED), Color(0xFF6366F1)],
+                                colors: [
+                                  AppColors.interviews,
+                                  Color(0xFF6366F1),
+                                ],
                               ),
                               borderRadius: BorderRadius.circular(14),
                               boxShadow: [
                                 BoxShadow(
-                                  color: const Color(
-                                    0xFF7C3AED,
-                                  ).withValues(alpha: 0.3),
+                                  color: AppColors.interviews.withValues(
+                                    alpha: 0.3,
+                                  ),
                                   blurRadius: 10,
                                   offset: const Offset(0, 4),
                                 ),

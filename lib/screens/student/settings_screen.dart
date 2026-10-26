@@ -176,6 +176,57 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       subtitle: 'Code editor display and typography preferences',
       icon: Icons.palette_outlined,
       children: [
+        // App Theme Mode Selector
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Application Theme',
+                  style: TextStyle(
+                    color: context.appTextPrimary,
+                    fontWeight: FontWeight.w600,
+                    fontSize: 14,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  'Choose between Light, Dark, or System mode',
+                  style: TextStyle(color: context.appTextMuted, fontSize: 13),
+                ),
+              ],
+            ),
+            SegmentedButton<ThemeMode>(
+              segments: const [
+                ButtonSegment(
+                  value: ThemeMode.light,
+                  icon: Icon(Icons.light_mode_outlined, size: 16),
+                  label: Text('Light'),
+                ),
+                ButtonSegment(
+                  value: ThemeMode.dark,
+                  icon: Icon(Icons.dark_mode_outlined, size: 16),
+                  label: Text('Dark'),
+                ),
+                ButtonSegment(
+                  value: ThemeMode.system,
+                  icon: Icon(Icons.settings_suggest_outlined, size: 16),
+                  label: Text('System'),
+                ),
+              ],
+              selected: {settings.themeMode},
+              onSelectionChanged: (newSelection) {
+                ref
+                    .read(settingsProvider.notifier)
+                    .setThemeMode(newSelection.first);
+              },
+            ),
+          ],
+        ),
+        Divider(color: context.appBorder, height: 32),
+
         // Code Editor Font Size
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,

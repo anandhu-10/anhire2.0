@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../core/constants/app_colors.dart';
 
 class AppLogoWidget extends StatelessWidget {
   final double size;
   final bool showText;
   final double textSize;
   final bool showBadge;
+  final bool showSubtitle;
 
   const AppLogoWidget({
     super.key,
@@ -13,57 +15,56 @@ class AppLogoWidget extends StatelessWidget {
     this.showText = true,
     this.textSize = 20,
     this.showBadge = true,
+    this.showSubtitle = true,
   });
 
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final textColor = isDark
-        ? const Color(0xFFF5F5FA)
-        : const Color(0xFF191927);
+        ? AppColors.textDarkPrimary
+        : AppColors.textLightPrimary;
 
     return Row(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        // Glowing Icon Badge
-        Container(
+        // Official ANHIRE Logo Icon
+        SizedBox(
           width: size,
           height: size,
-          decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              colors: [Color(0xFF7C3AED), Color(0xFF6366F1)],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
-            borderRadius: BorderRadius.circular(size * 0.28),
-            boxShadow: [
-              BoxShadow(
-                color: const Color(0xFF7C3AED).withValues(alpha: 0.35),
-                blurRadius: 12,
-                offset: const Offset(0, 4),
-              ),
-            ],
-          ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(size * 0.28),
-            child: Image.asset(
-              'assets/logo.png',
-              fit: BoxFit.cover,
-              errorBuilder: (context, error, stackTrace) {
-                return Center(
-                  child: Icon(
-                    Icons.auto_awesome_rounded,
-                    color: Colors.white,
-                    size: size * 0.55,
-                  ),
-                );
-              },
-            ),
+          child: Image.asset(
+            'assets/anhire_logo.png',
+            fit: BoxFit.contain,
+            errorBuilder: (context, error, stackTrace) {
+              return Image.asset(
+                'assets/images/anhire_logo.png',
+                fit: BoxFit.contain,
+                errorBuilder: (context, error, stackTrace) {
+                  return Container(
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(
+                        colors: [Color(0xFF087F5B), Color(0xFF10A37F)],
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                      ),
+                      borderRadius: BorderRadius.circular(size * 0.28),
+                    ),
+                    child: Center(
+                      child: Icon(
+                        Icons.auto_awesome_rounded,
+                        color: Colors.white,
+                        size: size * 0.55,
+                      ),
+                    ),
+                  );
+                },
+              );
+            },
           ),
         ),
         if (showText) ...[
-          const SizedBox(width: 12),
+          const SizedBox(width: 8),
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
@@ -77,20 +78,18 @@ class AppLogoWidget extends StatelessWidget {
                       fontSize: textSize,
                       fontWeight: FontWeight.w800,
                       color: textColor,
-                      letterSpacing: 1.0,
+                      letterSpacing: 0.8,
                     ),
                   ),
                   if (showBadge) ...[
-                    const SizedBox(width: 6),
+                    const SizedBox(width: 5),
                     Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 5,
                         vertical: 2,
                       ),
                       decoration: BoxDecoration(
-                        gradient: const LinearGradient(
-                          colors: [Color(0xFF7C3AED), Color(0xFF6366F1)],
-                        ),
+                        color: const Color(0xFF087F5B),
                         borderRadius: BorderRadius.circular(4),
                       ),
                       child: Text(
@@ -106,17 +105,18 @@ class AppLogoWidget extends StatelessWidget {
                   ],
                 ],
               ),
-              Text(
-                'Placement Prep',
-                style: GoogleFonts.inter(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w500,
-                  color: isDark
-                      ? const Color(0xFF77778D)
-                      : const Color(0xFF85859A),
-                  letterSpacing: 0.2,
+              if (showSubtitle)
+                Text(
+                  'Placement Prep',
+                  style: GoogleFonts.inter(
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w500,
+                    color: isDark
+                        ? AppColors.textDarkMuted
+                        : AppColors.textLightSecondary,
+                    letterSpacing: 0.2,
+                  ),
                 ),
-              ),
             ],
           ),
         ],

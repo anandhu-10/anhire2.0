@@ -17,7 +17,7 @@ class SettingsState {
   final bool isLoaded;
 
   const SettingsState({
-    this.themeMode = ThemeMode.dark,
+    this.themeMode = ThemeMode.light,
     this.editorFontSize = 14.0,
     this.editorWordWrap = false,
     this.dailyReminderEnabled = true,
@@ -83,18 +83,18 @@ class SettingsNotifier extends Notifier<SettingsState> {
     try {
       final prefs = await SharedPreferences.getInstance();
 
-      final themeModeStr = prefs.getString(_keyThemeMode) ?? 'dark';
+      final themeModeStr = prefs.getString(_keyThemeMode) ?? 'light';
       ThemeMode themeMode;
       switch (themeModeStr) {
-        case 'light':
-          themeMode = ThemeMode.light;
+        case 'dark':
+          themeMode = ThemeMode.dark;
           break;
         case 'system':
           themeMode = ThemeMode.system;
           break;
-        case 'dark':
+        case 'light':
         default:
-          themeMode = ThemeMode.dark;
+          themeMode = ThemeMode.light;
           break;
       }
 

@@ -8,10 +8,10 @@ import 'package:placementprep/widgets/responsive_scaffold.dart';
 void main() {
   group('SettingsState Tests', () {
     test(
-      'Default SettingsState values are correctly configured for ANHIRE',
+      'Default SettingsState values are correctly configured for ANHIRE (Light theme default)',
       () {
         const state = SettingsState();
-        expect(state.themeMode, equals(ThemeMode.dark));
+        expect(state.themeMode, equals(ThemeMode.light));
         expect(state.editorFontSize, equals(14.0));
         expect(state.editorWordWrap, isFalse);
         expect(state.dailyReminderEnabled, isTrue);
@@ -28,7 +28,7 @@ void main() {
     test('copyWith updates state fields immutably', () {
       const state = SettingsState();
       final updated = state.copyWith(
-        themeMode: ThemeMode.light,
+        themeMode: ThemeMode.dark,
         editorFontSize: 18.0,
         editorWordWrap: true,
         dailyReminderHour: 20,
@@ -38,7 +38,7 @@ void main() {
         isLoaded: true,
       );
 
-      expect(updated.themeMode, equals(ThemeMode.light));
+      expect(updated.themeMode, equals(ThemeMode.dark));
       expect(updated.editorFontSize, equals(18.0));
       expect(updated.editorWordWrap, isTrue);
       expect(updated.dailyReminderHour, equals(20));
@@ -47,7 +47,7 @@ void main() {
       expect(updated.preferredDifficulty, equals('Hard'));
       expect(updated.isLoaded, isTrue);
       // Ensure original is untouched
-      expect(state.themeMode, equals(ThemeMode.dark));
+      expect(state.themeMode, equals(ThemeMode.light));
     });
   });
 
@@ -109,9 +109,9 @@ void main() {
     );
   });
 
-  group('ResponsiveScaffold Sidebar Navigation Widget Tests', () {
+  group('ResponsiveScaffold Top Navigation Widget Tests', () {
     testWidgets(
-      'Renders primary navigation, avatar dropdown, and bottom sidebar logout',
+      'Renders top horizontal navigation, header controls in exact order, and avatar dropdown',
       (tester) async {
         tester.view.physicalSize = const Size(1280, 800);
         tester.view.devicePixelRatio = 1.0;
@@ -160,23 +160,24 @@ void main() {
         await tester.pumpWidget(MaterialApp.router(routerConfig: router));
         await tester.pumpAndSettle();
 
-        // 1. Primary navigation in sidebar
+        // 1. Primary navigation in top horizontal bar
+        expect(find.text('ANHIRE'), findsOneWidget);
         expect(find.text('Dashboard'), findsWidgets);
         expect(find.text('Practice'), findsOneWidget);
         expect(find.text('Interviews'), findsOneWidget);
-        expect(find.text('Learning Roadmap'), findsOneWidget);
-        expect(find.text('Logout'), findsOneWidget);
+        expect(find.text('Roadmap'), findsOneWidget);
 
-        // Profile and Settings are NOT in the primary sidebar
-        // (they will only appear when avatar dropdown is opened)
-        expect(find.text('Settings Content'), findsNothing);
-
-        // 2. Expand Practice module
+        // 2. Tap Practice module -> dropdown reveals Coding and Aptitude
         await tester.tap(find.text('Practice'));
         await tester.pumpAndSettle();
 
         expect(find.text('Coding'), findsOneWidget);
         expect(find.text('Aptitude'), findsOneWidget);
+
+        // Tap Coding in practice dropdown -> navigates to /coding-problems
+        await tester.tap(find.text('Coding'));
+        await tester.pumpAndSettle();
+        expect(find.text('Coding Content'), findsOneWidget);
 
         // 3. Right-side Header Controls: Search -> Notifications -> Theme Toggle -> Profile Avatar
         final searchBtn = find.byKey(const ValueKey('header_search_button'));
@@ -248,6 +249,7 @@ void main() {
         expect(find.text('Submissions'), findsOneWidget);
         expect(find.text('Bookmarks'), findsOneWidget);
         expect(find.text('Settings'), findsOneWidget);
+        expect(find.text('Logout'), findsOneWidget);
 
         // 4. Tap Settings in avatar dropdown -> navigates to /settings
         await tester.tap(find.text('Settings'));
@@ -255,7 +257,10 @@ void main() {
 
         expect(find.text('Settings Content'), findsOneWidget);
 
-        // 5. Test Logout Confirmation Dialog from sidebar
+        // 5. Test Logout Confirmation Dialog from avatar dropdown
+        await tester.tap(avatarBtn);
+        await tester.pumpAndSettle();
+
         final logoutFinder = find.text('Logout');
         expect(logoutFinder, findsOneWidget);
         await tester.tap(logoutFinder);
@@ -268,37 +273,6 @@ void main() {
         await tester.tap(find.text('Cancel'));
         await tester.pumpAndSettle();
         expect(find.text('Confirm Sign Out'), findsNothing);
-
-        // 6. Test Sidebar Toggle button (collapses sidebar to icon-only mode)
-        final toggleBtn = find.byKey(
-          const ValueKey('sidebar_menu_toggle_button'),
-        );
-        expect(toggleBtn, findsOneWidget);
-        await tester.tap(toggleBtn);
-        await tester.pumpAndSettle();
-
-        // In collapsed mode, expanded labels are no longer visible in sidebar
-        // Tooltip widgets are present for collapsed icons
-        expect(find.byTooltip('Dashboard'), findsOneWidget);
-        expect(find.byTooltip('Practice (Coding & Aptitude)'), findsOneWidget);
-        expect(find.byTooltip('Interviews'), findsOneWidget);
-        expect(find.byTooltip('Learning Roadmap'), findsOneWidget);
-        expect(find.byTooltip('Logout'), findsOneWidget);
-
-        // Tap Practice in collapsed mode to open its popup menu
-        final collapsedPracticeFinder = find.byTooltip(
-          'Practice (Coding & Aptitude)',
-        );
-        await tester.tap(collapsedPracticeFinder);
-        await tester.pumpAndSettle();
-
-        expect(find.text('Coding Problems'), findsOneWidget);
-        expect(find.text('Aptitude Practice'), findsOneWidget);
-
-        // Tap Coding Problems in the collapsed menu -> navigates to /coding-problems
-        await tester.tap(find.text('Coding Problems'));
-        await tester.pumpAndSettle();
-        expect(find.text('Coding Content'), findsOneWidget);
       },
     );
 
@@ -343,7 +317,7 @@ void main() {
         expect(find.text('Interviews'), findsOneWidget);
         expect(find.text('Roadmap'), findsOneWidget);
 
-        // 2. Profile Avatar in mobile top bar has Log Out included in dropdown
+        // 2. Profile Avatar in mobile top bar has Logout included in dropdown
         final avatarBtn = find.byKey(
           const ValueKey('profile_avatar_dropdown_button'),
         );
@@ -355,7 +329,7 @@ void main() {
         expect(find.text('Profile'), findsOneWidget);
         expect(find.text('Leaderboard'), findsOneWidget);
         expect(find.text('Settings'), findsOneWidget);
-        expect(find.text('Log Out'), findsOneWidget);
+        expect(find.text('Logout'), findsOneWidget);
 
         // Close dropdown
         await tester.tapAt(const Offset(10, 10));
@@ -368,7 +342,7 @@ void main() {
         await tester.tap(menuBtn);
         await tester.pumpAndSettle();
 
-        // Drawer is now open with full primary navigation and Logout
+        // Drawer is now open with primary navigation and Logout
         expect(find.text('Learning Roadmap'), findsOneWidget);
         expect(find.text('Logout'), findsOneWidget);
       },

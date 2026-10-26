@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 import '../../core/constants.dart';
 import '../../core/constants/app_colors.dart';
@@ -16,6 +17,7 @@ class PracticeHubScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final width = MediaQuery.of(context).size.width;
     final isCompact = width < AppBreakpoints.compactBreakpoint;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     final codingProblems = ref.watch(codingProblemsProvider).value ?? [];
     final submissions = ref.watch(userSubmissionsProvider).value ?? [];
@@ -51,15 +53,8 @@ class PracticeHubScreen extends ConsumerWidget {
 
     return Scaffold(
       backgroundColor: context.appRootBg,
-      appBar: AppBar(
-        backgroundColor: context.appRootBg,
-        title: const Text(
-          'Practice Hub',
-          style: TextStyle(fontWeight: FontWeight.bold),
-        ),
-      ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(20.0),
+        padding: const EdgeInsets.symmetric(horizontal: 22.0, vertical: 26.0),
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(
@@ -70,16 +65,20 @@ class PracticeHubScreen extends ConsumerWidget {
               children: [
                 Text(
                   'Practice & Master',
-                  style: TextStyle(
+                  style: GoogleFonts.inter(
                     fontSize: 26,
-                    fontWeight: FontWeight.bold,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.5,
                     color: context.appTextPrimary,
                   ),
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  'Choose a specialized preparation module to sharpen your skills',
-                  style: TextStyle(fontSize: 14, color: context.appTextMuted),
+                  'Choose a specialized preparation module to sharpen your placement skills',
+                  style: GoogleFonts.inter(
+                    fontSize: 14,
+                    color: context.appTextMuted,
+                  ),
                 ),
                 const SizedBox(height: 24),
 
@@ -96,8 +95,8 @@ class PracticeHubScreen extends ConsumerWidget {
                         description:
                             '$totalProblems Problems available • $solvedCount solved',
                         tags: ['Easy: 10', 'Medium: 12', 'Hard: 8'],
-                        icon: Icons.code_rounded,
-                        accentColor: AppColors.primary,
+                        icon: Icons.terminal_rounded,
+                        accentColor: AppColors.coding,
                         onTap: () => context.go('/coding-problems'),
                       ),
                     ),
@@ -110,7 +109,7 @@ class PracticeHubScreen extends ConsumerWidget {
                             '$totalAptitude Questions available • $avgAccuracy% accuracy',
                         tags: ['Quantitative', 'Logical', 'Verbal'],
                         icon: Icons.psychology_outlined,
-                        accentColor: AppColors.warning,
+                        accentColor: AppColors.aptitude,
                         onTap: () => context.go('/aptitude'),
                       ),
                     ),
@@ -127,8 +126,8 @@ class PracticeHubScreen extends ConsumerWidget {
                           'HR',
                           'System Design',
                         ],
-                        icon: Icons.record_voice_over_outlined,
-                        accentColor: AppColors.secondary,
+                        icon: Icons.video_call_outlined,
+                        accentColor: AppColors.interviews,
                         onTap: () => context.go('/mock-interview'),
                       ),
                     ),
@@ -141,7 +140,7 @@ class PracticeHubScreen extends ConsumerWidget {
                             'Compete with peers & track your placement tier',
                         tags: ['Global Ranks', 'Medal Tiers', 'Weekly Points'],
                         icon: Icons.emoji_events_outlined,
-                        accentColor: const Color(0xFFEAB308),
+                        accentColor: const Color(0xFFF59E0B),
                         onTap: () => context.go('/leaderboard'),
                       ),
                     ),
@@ -153,22 +152,20 @@ class PracticeHubScreen extends ConsumerWidget {
                 Container(
                   padding: const EdgeInsets.all(22.0),
                   decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: context.isDark
-                          ? [const Color(0xFF1E1435), const Color(0xFF151520)]
-                          : [const Color(0xFFF3E8FF), Colors.white],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                    ),
+                    color: isDark ? AppColors.bgDarkSurface : Colors.white,
                     borderRadius: BorderRadius.circular(16),
                     border: Border.all(
-                      color: AppColors.primary.withValues(alpha: 0.35),
+                      color: isDark
+                          ? AppColors.borderDark
+                          : AppColors.borderLight,
                     ),
                     boxShadow: [
                       BoxShadow(
-                        color: AppColors.primary.withValues(alpha: 0.08),
-                        blurRadius: 16,
-                        offset: const Offset(0, 4),
+                        color: Colors.black.withValues(
+                          alpha: isDark ? 0.16 : 0.025,
+                        ),
+                        blurRadius: 8,
+                        offset: const Offset(0, 2),
                       ),
                     ],
                   ),
@@ -181,7 +178,7 @@ class PracticeHubScreen extends ConsumerWidget {
                           borderRadius: BorderRadius.circular(12),
                           boxShadow: [
                             BoxShadow(
-                              color: AppColors.primary.withValues(alpha: 0.35),
+                              color: AppColors.primary.withValues(alpha: 0.28),
                               blurRadius: 8,
                             ),
                           ],
@@ -189,7 +186,7 @@ class PracticeHubScreen extends ConsumerWidget {
                         child: const Icon(
                           Icons.alt_route_rounded,
                           color: Colors.white,
-                          size: 28,
+                          size: 26,
                         ),
                       ),
                       const SizedBox(width: 16),
@@ -199,7 +196,7 @@ class PracticeHubScreen extends ConsumerWidget {
                           children: [
                             Text(
                               'Personalized Learning Roadmap',
-                              style: TextStyle(
+                              style: GoogleFonts.inter(
                                 color: context.appTextPrimary,
                                 fontWeight: FontWeight.bold,
                                 fontSize: 16,
@@ -208,7 +205,7 @@ class PracticeHubScreen extends ConsumerWidget {
                             const SizedBox(height: 3),
                             Text(
                               'Follow a week-by-week structured curriculum customized for your target dream companies',
-                              style: TextStyle(
+                              style: GoogleFonts.inter(
                                 color: context.appTextMuted,
                                 fontSize: 13,
                               ),
@@ -222,7 +219,7 @@ class PracticeHubScreen extends ConsumerWidget {
                           backgroundColor: AppColors.primary,
                           foregroundColor: Colors.white,
                           padding: const EdgeInsets.symmetric(
-                            horizontal: 16,
+                            horizontal: 18,
                             vertical: 12,
                           ),
                           shape: RoundedRectangleBorder(
@@ -231,9 +228,9 @@ class PracticeHubScreen extends ConsumerWidget {
                         ),
                         onPressed: () => context.go('/roadmap'),
                         icon: const Icon(Icons.arrow_forward_rounded, size: 16),
-                        label: const Text(
+                        label: Text(
                           'View Roadmap',
-                          style: TextStyle(fontWeight: FontWeight.bold),
+                          style: GoogleFonts.inter(fontWeight: FontWeight.bold),
                         ),
                       ),
                     ],
@@ -257,6 +254,8 @@ class PracticeHubScreen extends ConsumerWidget {
     required Color accentColor,
     required VoidCallback onTap,
   }) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     return Material(
       color: Colors.transparent,
       child: InkWell(
@@ -267,14 +266,14 @@ class PracticeHubScreen extends ConsumerWidget {
           decoration: BoxDecoration(
             color: context.appSurface,
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: context.appBorder),
+            border: Border.all(
+              color: isDark ? AppColors.borderDark : AppColors.borderLight,
+            ),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withValues(
-                  alpha: context.isDark ? 0.2 : 0.04,
-                ),
-                blurRadius: 10,
-                offset: const Offset(0, 4),
+                color: Colors.black.withValues(alpha: isDark ? 0.16 : 0.025),
+                blurRadius: 8,
+                offset: const Offset(0, 2),
               ),
             ],
           ),
@@ -287,20 +286,24 @@ class PracticeHubScreen extends ConsumerWidget {
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: accentColor.withValues(alpha: 0.15),
+                      color: accentColor.withValues(alpha: 0.14),
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    child: Icon(icon, color: accentColor, size: 26),
+                    child: Icon(icon, color: accentColor, size: 24),
                   ),
                   Container(
                     width: 32,
                     height: 32,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: context.isDark
-                          ? AppColors.darkSurfaceSecondary
-                          : AppColors.lightSurfaceSecondary,
-                      border: Border.all(color: context.appBorder),
+                      color: isDark
+                          ? AppColors.bgDarkSurfaceAlt
+                          : const Color(0xFFF4F3ED),
+                      border: Border.all(
+                        color: isDark
+                            ? AppColors.borderDark
+                            : AppColors.borderLight,
+                      ),
                     ),
                     child: Icon(
                       Icons.arrow_forward_rounded,
@@ -313,8 +316,8 @@ class PracticeHubScreen extends ConsumerWidget {
               const SizedBox(height: 18),
               Text(
                 title,
-                style: TextStyle(
-                  fontSize: 18,
+                style: GoogleFonts.inter(
+                  fontSize: 17,
                   fontWeight: FontWeight.bold,
                   color: context.appTextPrimary,
                 ),
@@ -322,7 +325,10 @@ class PracticeHubScreen extends ConsumerWidget {
               const SizedBox(height: 4),
               Text(
                 description,
-                style: TextStyle(fontSize: 13, color: context.appTextMuted),
+                style: GoogleFonts.inter(
+                  fontSize: 13,
+                  color: context.appTextMuted,
+                ),
               ),
               const SizedBox(height: 16),
               Wrap(
@@ -335,15 +341,19 @@ class PracticeHubScreen extends ConsumerWidget {
                       vertical: 5,
                     ),
                     decoration: BoxDecoration(
-                      color: context.isDark
-                          ? AppColors.darkSurfaceSecondary
-                          : AppColors.lightSurfaceSecondary,
+                      color: isDark
+                          ? AppColors.bgDarkSurfaceAlt
+                          : const Color(0xFFF4F3ED),
                       borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: context.appBorder),
+                      border: Border.all(
+                        color: isDark
+                            ? AppColors.borderDark
+                            : AppColors.borderLight,
+                      ),
                     ),
                     child: Text(
                       tag,
-                      style: TextStyle(
+                      style: GoogleFonts.inter(
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
                         color: context.appTextSecondary,

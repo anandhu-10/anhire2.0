@@ -40,7 +40,8 @@ flutter:
   uses-material-design: true
   assets:
     - .env
-    - assets/logo.png
+    - assets/anhire_logo.png
+    - assets/images/anhire_logo.png
     - assets/data/coding_problems.json
     - assets/data/aptitude_problems.json
     - assets/data/common_words.txt

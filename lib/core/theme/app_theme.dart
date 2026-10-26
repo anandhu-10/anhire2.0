@@ -13,29 +13,36 @@ class AppTheme {
   static const Color error = AppColors.error;
 
   // Dark Palette
-  static const Color darkBgRoot = Color(0xFF0B0B10);
-  static const Color darkBgSidebar = Color(0xFF101016);
-  static const Color darkSurfacePrimary = Color(0xFF15151E);
-  static const Color darkSurfaceSecondary = Color(0xFF1B1B27);
-  static const Color darkBorder = Color(0xFF292938);
-  static const Color darkTextPrimary = Color(0xFFF5F5FA);
-  static const Color darkTextSecondary = Color(0xFFA1A1B5);
-  static const Color darkTextMuted = Color(0xFF77778D);
+  static const Color darkBgRoot = AppColors.bgDarkRoot;
+  static const Color darkBgSidebar = AppColors.bgDarkSurface;
+  static const Color darkSurfacePrimary = AppColors.bgDarkSurface;
+  static const Color darkSurfaceSecondary = AppColors.bgDarkSurfaceAlt;
+  static const Color darkBorder = AppColors.borderDark;
+  static const Color darkTextPrimary = AppColors.textDarkPrimary;
+  static const Color darkTextSecondary = AppColors.textDarkSecondary;
+  static const Color darkTextMuted = AppColors.textDarkMuted;
 
   // Light Palette
-  static const Color lightBgRoot = Color(0xFFF7F7FC);
-  static const Color lightBgSidebar = Color(0xFFFFFFFF);
-  static const Color lightSurfacePrimary = Color(0xFFFFFFFF);
-  static const Color lightSurfaceSecondary = Color(0xFFF0EFF8);
-  static const Color lightBorder = Color(0xFFE5E4EF);
-  static const Color lightTextPrimary = Color(0xFF191927);
-  static const Color lightTextSecondary = Color(0xFF626277);
-  static const Color lightTextMuted = Color(0xFF85859A);
+  static const Color lightBgRoot = AppColors.bgLightRoot;
+  static const Color lightBgSidebar = AppColors.bgLightCard;
+  static const Color lightSurfacePrimary = AppColors.bgLightCard;
+  static const Color lightSurfaceSecondary = Color(0xFFF4F3ED);
+  static const Color lightBorder = AppColors.borderLight;
+  static const Color lightTextPrimary = AppColors.textLightPrimary;
+  static const Color lightTextSecondary = AppColors.textLightSecondary;
+  static const Color lightTextMuted = AppColors.textLightMuted;
+
+  // Category Colors
+  static const Color coding = AppColors.coding;
+  static const Color aptitude = AppColors.aptitude;
+  static const Color interviews = AppColors.interviews;
+  static const Color resume = AppColors.resume;
+  static const Color roadmap = AppColors.roadmap;
 
   // Backward-compatible color references
   static const Color primaryLight = primary;
   static const Color onPrimaryLight = Colors.white;
-  static const Color primaryContainerLight = Color(0xFFEDE9FE);
+  static const Color primaryContainerLight = AppColors.softGreen;
   static const Color secondaryLight = secondary;
   static const Color backgroundLight = lightBgRoot;
   static const Color surfaceLight = lightSurfacePrimary;
@@ -50,7 +57,7 @@ class AppTheme {
   static const Color onPrimaryDark = Colors.white;
 
   // ===========================================================================
-  // LIGHT THEME
+  // LIGHT THEME (Default)
   // ===========================================================================
   static ThemeData get lightTheme {
     final baseText = GoogleFonts.interTextTheme(ThemeData.light().textTheme);
@@ -58,7 +65,7 @@ class AppTheme {
     final textTheme = baseText.copyWith(
       headlineLarge: baseText.headlineLarge?.copyWith(
         fontSize: 26,
-        fontWeight: FontWeight.w700,
+        fontWeight: FontWeight.w800,
         color: lightTextPrimary,
         letterSpacing: -0.5,
       ),
@@ -70,7 +77,7 @@ class AppTheme {
       ),
       titleLarge: baseText.titleLarge?.copyWith(
         fontSize: 18,
-        fontWeight: FontWeight.w600,
+        fontWeight: FontWeight.w700,
         color: lightTextPrimary,
       ),
       titleMedium: baseText.titleMedium?.copyWith(
@@ -122,7 +129,7 @@ class AppTheme {
         surfaceContainerHighest: lightSurfaceSecondary,
         onSurfaceVariant: lightTextSecondary,
         outline: lightBorder,
-        outlineVariant: Color(0xFFDDDCE9),
+        outlineVariant: Color(0xFFE2E0D8),
         error: error,
         onError: Colors.white,
       ),
@@ -138,7 +145,7 @@ class AppTheme {
         ),
       ),
       appBarTheme: AppBarTheme(
-        backgroundColor: lightSurfacePrimary,
+        backgroundColor: lightBgRoot,
         foregroundColor: lightTextPrimary,
         elevation: 0,
         scrolledUnderElevation: 1,
@@ -296,7 +303,7 @@ class AppTheme {
     final textTheme = baseText.copyWith(
       headlineLarge: baseText.headlineLarge?.copyWith(
         fontSize: 26,
-        fontWeight: FontWeight.w700,
+        fontWeight: FontWeight.w800,
         color: darkTextPrimary,
         letterSpacing: -0.5,
       ),
@@ -308,7 +315,7 @@ class AppTheme {
       ),
       titleLarge: baseText.titleLarge?.copyWith(
         fontSize: 18,
-        fontWeight: FontWeight.w600,
+        fontWeight: FontWeight.w700,
         color: darkTextPrimary,
       ),
       titleMedium: baseText.titleMedium?.copyWith(
@@ -349,8 +356,8 @@ class AppTheme {
       colorScheme: const ColorScheme.dark(
         primary: primary,
         onPrimary: Colors.white,
-        primaryContainer: Color(0xFF261948),
-        onPrimaryContainer: accent,
+        primaryContainer: Color(0xFF0F392B),
+        onPrimaryContainer: Color(0xFF6EE7B7),
         secondary: secondary,
         onSecondary: Colors.white,
         secondaryContainer: darkSurfaceSecondary,
@@ -360,7 +367,7 @@ class AppTheme {
         surfaceContainerHighest: darkSurfaceSecondary,
         onSurfaceVariant: darkTextSecondary,
         outline: darkBorder,
-        outlineVariant: Color(0xFF353549),
+        outlineVariant: Color(0xFF2C3C5A),
         error: error,
         onError: Colors.white,
       ),
@@ -409,7 +416,7 @@ class AppTheme {
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          foregroundColor: accent,
+          foregroundColor: const Color(0xFF10B981),
           padding: const EdgeInsets.symmetric(vertical: 13, horizontal: 20),
           side: const BorderSide(color: darkBorder, width: 1.2),
           shape: RoundedRectangleBorder(
@@ -423,7 +430,7 @@ class AppTheme {
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          foregroundColor: accent,
+          foregroundColor: const Color(0xFF10B981),
           textStyle: GoogleFonts.inter(
             fontSize: 13,
             fontWeight: FontWeight.w600,
@@ -456,6 +463,25 @@ class AppTheme {
           borderSide: const BorderSide(color: error),
         ),
       ),
+      chipTheme: ChipThemeData(
+        backgroundColor: darkSurfaceSecondary,
+        disabledColor: darkSurfaceSecondary,
+        selectedColor: const Color(0xFF0F392B),
+        secondarySelectedColor: const Color(0xFF0F392B),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+        labelStyle: GoogleFonts.inter(
+          fontSize: 12,
+          fontWeight: FontWeight.w500,
+          color: darkTextPrimary,
+        ),
+        secondaryLabelStyle: GoogleFonts.inter(
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
+          color: const Color(0xFF10B981),
+        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+        side: const BorderSide(color: darkBorder, width: 1),
+      ),
       dialogTheme: DialogThemeData(
         backgroundColor: darkSurfacePrimary,
         surfaceTintColor: Colors.transparent,
@@ -480,60 +506,14 @@ class AppTheme {
           fontSize: 13,
         ),
         behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(8),
-          side: const BorderSide(color: darkBorder),
-        ),
-      ),
-      tabBarTheme: const TabBarThemeData(
-        labelColor: accent,
-        unselectedLabelColor: darkTextSecondary,
-        indicatorColor: primary,
-      ),
-      switchTheme: SwitchThemeData(
-        thumbColor: WidgetStateProperty.resolveWith((states) {
-          if (states.contains(WidgetState.selected)) return Colors.white;
-          return darkTextSecondary;
-        }),
-        trackColor: WidgetStateProperty.resolveWith((states) {
-          if (states.contains(WidgetState.selected)) return primary;
-          return darkSurfaceSecondary;
-        }),
-      ),
-      checkboxTheme: CheckboxThemeData(
-        fillColor: WidgetStateProperty.resolveWith((states) {
-          if (states.contains(WidgetState.selected)) return primary;
-          return Colors.transparent;
-        }),
-        checkColor: const WidgetStatePropertyAll(Colors.white),
-        side: const BorderSide(color: darkBorder, width: 1.5),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
-      ),
-      chipTheme: ChipThemeData(
-        backgroundColor: darkSurfaceSecondary,
-        disabledColor: darkSurfaceSecondary,
-        selectedColor: primary.withValues(alpha: 0.25),
-        secondarySelectedColor: primary.withValues(alpha: 0.25),
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-        labelStyle: GoogleFonts.inter(
-          fontSize: 12,
-          fontWeight: FontWeight.w500,
-          color: darkTextPrimary,
-        ),
-        secondaryLabelStyle: GoogleFonts.inter(
-          fontSize: 12,
-          fontWeight: FontWeight.w600,
-          color: accent,
-        ),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-        side: const BorderSide(color: darkBorder, width: 1),
       ),
       navigationBarTheme: NavigationBarThemeData(
-        backgroundColor: darkBgSidebar,
-        indicatorColor: primary.withValues(alpha: 0.2),
+        backgroundColor: darkSurfacePrimary,
+        indicatorColor: const Color(0xFF0F392B),
         iconTheme: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.selected)) {
-            return const IconThemeData(color: accent);
+            return const IconThemeData(color: Color(0xFF10B981));
           }
           return const IconThemeData(color: darkTextSecondary);
         }),
@@ -542,7 +522,7 @@ class AppTheme {
             return GoogleFonts.inter(
               fontSize: 12,
               fontWeight: FontWeight.bold,
-              color: accent,
+              color: const Color(0xFF10B981),
             );
           }
           return GoogleFonts.inter(

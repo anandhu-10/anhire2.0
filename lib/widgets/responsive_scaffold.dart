@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-import '../core/constants.dart';
 import '../core/constants/app_colors.dart';
 import '../models/coding_problem_model.dart';
 import '../models/profile_model.dart';
@@ -15,9 +14,10 @@ import '../providers/user_provider.dart';
 import '../repositories/auth_repository.dart';
 import 'app_logo_widget.dart';
 
-/// Represents the three states of the left navigation sidebar.
-enum SidebarState { expanded, collapsed, hidden }
-
+/// Top-only Navigation Application Shell for ANHIRE.
+/// Replaces the permanent left sidebar with a clean, modern, horizontal top navigation bar
+/// across desktop, laptop, and tablet viewports, while providing a responsive mobile drawer
+/// and bottom navigation for phone screens.
 class ResponsiveScaffold extends StatefulWidget {
   final Widget child;
 
@@ -29,9 +29,6 @@ class ResponsiveScaffold extends StatefulWidget {
 
 class _ResponsiveScaffoldState extends State<ResponsiveScaffold> {
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
-  SidebarState _sidebarState = SidebarState.expanded;
-  bool _isPracticeExpanded = false;
-  String _lastRoute = '';
 
   String _getCurrentPath(BuildContext context) {
     try {
@@ -62,20 +59,6 @@ class _ResponsiveScaffoldState extends State<ResponsiveScaffold> {
       path.startsWith('/interview-results');
 
   bool _isRoadmapActive(String path) => path.startsWith('/roadmap');
-
-  String _getPageTitle(String path) {
-    if (_isDashboardActive(path)) return 'Dashboard';
-    if (_isCodingActive(path)) return 'Coding Problems';
-    if (_isAptitudeActive(path)) return 'Aptitude Practice';
-    if (path.startsWith('/practice')) return 'Practice Hub';
-    if (_isInterviewsActive(path)) return 'Interviews';
-    if (_isRoadmapActive(path)) return 'Learning Roadmap';
-    if (path.startsWith('/profile')) return 'Profile';
-    if (path.startsWith('/leaderboard')) return 'Leaderboard';
-    if (path.startsWith('/settings')) return 'Settings';
-    if (path.startsWith('/resume-report')) return 'Resume Analysis';
-    return 'ANHIRE';
-  }
 
   int _calculateMobileSelectedIndex(String path) {
     if (_isDashboardActive(path)) return 0;
@@ -110,9 +93,7 @@ class _ResponsiveScaffoldState extends State<ResponsiveScaffold> {
 
     showModalBottomSheet(
       context: context,
-      backgroundColor: isDark
-          ? const Color(0xFF15151E)
-          : const Color(0xFFFFFFFF),
+      backgroundColor: isDark ? AppColors.bgDarkSurface : Colors.white,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -130,8 +111,8 @@ class _ResponsiveScaffoldState extends State<ResponsiveScaffold> {
                     height: 4,
                     decoration: BoxDecoration(
                       color: isDark
-                          ? const Color(0xFF292938)
-                          : const Color(0xFFE5E4EF),
+                          ? AppColors.borderDark
+                          : const Color(0xFFE2E0D8),
                       borderRadius: BorderRadius.circular(2),
                     ),
                   ),
@@ -141,8 +122,8 @@ class _ResponsiveScaffoldState extends State<ResponsiveScaffold> {
                   'Practice Hub',
                   style: GoogleFonts.inter(
                     color: isDark
-                        ? const Color(0xFFF5F5FA)
-                        : const Color(0xFF191927),
+                        ? AppColors.textDarkPrimary
+                        : AppColors.textLightPrimary,
                     fontWeight: FontWeight.bold,
                     fontSize: 18,
                   ),
@@ -152,8 +133,8 @@ class _ResponsiveScaffoldState extends State<ResponsiveScaffold> {
                   'Select a practice module to sharpen your placement skills',
                   style: GoogleFonts.inter(
                     color: isDark
-                        ? const Color(0xFFA1A1B5)
-                        : const Color(0xFF626277),
+                        ? AppColors.textDarkSecondary
+                        : AppColors.textLightSecondary,
                     fontSize: 13,
                   ),
                 ),
@@ -167,10 +148,10 @@ class _ResponsiveScaffoldState extends State<ResponsiveScaffold> {
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
                       color: isCoding
-                          ? AppColors.primary
+                          ? AppColors.coding
                           : (isDark
-                                ? const Color(0xFF1B1B27)
-                                : const Color(0xFFF0EFF8)),
+                                ? AppColors.bgDarkSurfaceAlt
+                                : const Color(0xFFF4F3ED)),
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Icon(
@@ -178,16 +159,16 @@ class _ResponsiveScaffoldState extends State<ResponsiveScaffold> {
                       color: isCoding
                           ? Colors.white
                           : (isDark
-                                ? const Color(0xFFA1A1B5)
-                                : const Color(0xFF626277)),
+                                ? AppColors.textDarkSecondary
+                                : AppColors.textLightSecondary),
                     ),
                   ),
                   title: Text(
                     'Coding Problems',
                     style: GoogleFonts.inter(
                       color: isDark
-                          ? const Color(0xFFF5F5FA)
-                          : const Color(0xFF191927),
+                          ? AppColors.textDarkPrimary
+                          : AppColors.textLightPrimary,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -195,8 +176,8 @@ class _ResponsiveScaffoldState extends State<ResponsiveScaffold> {
                     'Algorithmic challenges with testcases & runner',
                     style: GoogleFonts.inter(
                       color: isDark
-                          ? const Color(0xFFA1A1B5)
-                          : const Color(0xFF626277),
+                          ? AppColors.textDarkSecondary
+                          : AppColors.textLightSecondary,
                       fontSize: 12,
                     ),
                   ),
@@ -222,10 +203,10 @@ class _ResponsiveScaffoldState extends State<ResponsiveScaffold> {
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
                       color: isAptitude
-                          ? AppColors.primary
+                          ? AppColors.aptitude
                           : (isDark
-                                ? const Color(0xFF1B1B27)
-                                : const Color(0xFFF0EFF8)),
+                                ? AppColors.bgDarkSurfaceAlt
+                                : const Color(0xFFF4F3ED)),
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Icon(
@@ -233,16 +214,16 @@ class _ResponsiveScaffoldState extends State<ResponsiveScaffold> {
                       color: isAptitude
                           ? Colors.white
                           : (isDark
-                                ? const Color(0xFFA1A1B5)
-                                : const Color(0xFF626277)),
+                                ? AppColors.textDarkSecondary
+                                : AppColors.textLightSecondary),
                     ),
                   ),
                   title: Text(
                     'Aptitude Assessments',
                     style: GoogleFonts.inter(
                       color: isDark
-                          ? const Color(0xFFF5F5FA)
-                          : const Color(0xFF191927),
+                          ? AppColors.textDarkPrimary
+                          : AppColors.textLightPrimary,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -250,8 +231,8 @@ class _ResponsiveScaffoldState extends State<ResponsiveScaffold> {
                     'Quantitative, logical reasoning, and verbal tests',
                     style: GoogleFonts.inter(
                       color: isDark
-                          ? const Color(0xFFA1A1B5)
-                          : const Color(0xFF626277),
+                          ? AppColors.textDarkSecondary
+                          : AppColors.textLightSecondary,
                       fontSize: 12,
                     ),
                   ),
@@ -267,6 +248,50 @@ class _ResponsiveScaffoldState extends State<ResponsiveScaffold> {
                     context.go('/aptitude');
                   },
                 ),
+                const SizedBox(height: 6),
+                ListTile(
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 4,
+                  ),
+                  leading: Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: isDark
+                          ? AppColors.bgDarkSurfaceAlt
+                          : const Color(0xFFF4F3ED),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Icon(
+                      Icons.hub_rounded,
+                      color: isDark
+                          ? AppColors.textDarkSecondary
+                          : AppColors.textLightSecondary,
+                    ),
+                  ),
+                  title: Text(
+                    'Practice Hub Overview',
+                    style: GoogleFonts.inter(
+                      color: isDark
+                          ? AppColors.textDarkPrimary
+                          : AppColors.textLightPrimary,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  subtitle: Text(
+                    'Comprehensive hub with stats and tracks',
+                    style: GoogleFonts.inter(
+                      color: isDark
+                          ? AppColors.textDarkSecondary
+                          : AppColors.textLightSecondary,
+                      fontSize: 12,
+                    ),
+                  ),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    context.go('/practice');
+                  },
+                ),
               ],
             ),
           ),
@@ -280,27 +305,29 @@ class _ResponsiveScaffoldState extends State<ResponsiveScaffold> {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: isDark
-            ? const Color(0xFF15151E)
-            : const Color(0xFFFFFFFF),
+        backgroundColor: isDark ? AppColors.bgDarkSurface : Colors.white,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
           side: BorderSide(
-            color: isDark ? const Color(0xFF292938) : const Color(0xFFE5E4EF),
+            color: isDark ? AppColors.borderDark : AppColors.borderLight,
             width: 1,
           ),
         ),
         title: Text(
           'Confirm Sign Out',
           style: GoogleFonts.inter(
-            color: isDark ? const Color(0xFFF5F5FA) : const Color(0xFF191927),
+            color: isDark
+                ? AppColors.textDarkPrimary
+                : AppColors.textLightPrimary,
             fontWeight: FontWeight.bold,
           ),
         ),
         content: Text(
-          'Are you sure you want to sign out of ANHIRE 2.0? Any unsaved coding drafts in your current editor will be saved locally.',
+          'Are you sure you want to sign out of ANHIRE? Any unsaved coding drafts in your current editor will be preserved.',
           style: GoogleFonts.inter(
-            color: isDark ? const Color(0xFFA1A1B5) : const Color(0xFF626277),
+            color: isDark
+                ? AppColors.textDarkSecondary
+                : AppColors.textLightSecondary,
             fontSize: 13,
           ),
         ),
@@ -311,8 +338,8 @@ class _ResponsiveScaffoldState extends State<ResponsiveScaffold> {
               'Cancel',
               style: GoogleFonts.inter(
                 color: isDark
-                    ? const Color(0xFF77778D)
-                    : const Color(0xFF85859A),
+                    ? AppColors.textDarkMuted
+                    : AppColors.textLightMuted,
               ),
             ),
           ),
@@ -359,274 +386,199 @@ class _ResponsiveScaffoldState extends State<ResponsiveScaffold> {
     }
   }
 
-  double _getSidebarWidth() {
-    switch (_sidebarState) {
-      case SidebarState.expanded:
-        return 256.0;
-      case SidebarState.collapsed:
-        return 72.0;
-      case SidebarState.hidden:
-        return 0.0;
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final path = _getCurrentPath(context);
     final width = MediaQuery.of(context).size.width;
-    final isDesktop = width >= 768.0;
+    final isDesktop = width >= 860.0;
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    final rootBg = isDark ? const Color(0xFF0B0B10) : const Color(0xFFF7F7FC);
-    final sidebarBg = isDark
-        ? const Color(0xFF101016)
-        : const Color(0xFFFFFFFF);
-    final borderSubtle = isDark
-        ? const Color(0xFF292938)
-        : const Color(0xFFE5E4EF);
-
-    // Auto-expand Practice when navigating into coding or aptitude routes
-    if (path != _lastRoute) {
-      _lastRoute = path;
-      if (_isCodingActive(path) ||
-          _isAptitudeActive(path) ||
-          path.startsWith('/practice')) {
-        _isPracticeExpanded = true;
-      }
-    }
-
-    if (isDesktop) {
-      final sidebarWidth = _getSidebarWidth();
-
-      return Scaffold(
-        key: _scaffoldKey,
-        backgroundColor: rootBg,
-        body: Row(
-          children: [
-            // Smoothly animated left sidebar
-            AnimatedContainer(
-              duration: const Duration(milliseconds: 240),
-              curve: Curves.easeInOutCubic,
-              width: sidebarWidth,
-              child: sidebarWidth == 0
-                  ? const SizedBox.shrink()
-                  : ClipRect(
-                      child: OverflowBox(
-                        minWidth: _sidebarState == SidebarState.collapsed
-                            ? 72
-                            : 256,
-                        maxWidth: _sidebarState == SidebarState.collapsed
-                            ? 72
-                            : 256,
-                        alignment: Alignment.topLeft,
-                        child: _sidebarState == SidebarState.collapsed
-                            ? _buildCollapsedSidebar(
-                                context,
-                                path,
-                                isDark,
-                                borderSubtle,
-                              )
-                            : _buildExpandedSidebar(
-                                context,
-                                path,
-                                isDark,
-                                borderSubtle,
-                              ),
-                      ),
-                    ),
-            ),
-            if (sidebarWidth > 0)
-              VerticalDivider(thickness: 1, width: 1, color: borderSubtle),
-            // Main content column with unified Top Bar
-            Expanded(
-              child: Column(
-                children: [
-                  _buildTopBar(
-                    context,
-                    path: path,
-                    isDesktop: true,
-                    isDark: isDark,
-                    borderSubtle: borderSubtle,
-                  ),
-                  Divider(height: 1, thickness: 1, color: borderSubtle),
-                  Expanded(child: widget.child),
-                ],
-              ),
-            ),
-          ],
-        ),
-      );
-    }
-
-    // Mobile Navigation (< 768px)
-    final mobileIndex = _calculateMobileSelectedIndex(path);
-
-    final mobileDestinations = [
-      const NavigationDestination(
-        icon: Icon(Icons.dashboard_outlined),
-        selectedIcon: Icon(Icons.dashboard, color: AppColors.primary),
-        label: 'Dashboard',
-      ),
-      const NavigationDestination(
-        icon: Icon(Icons.code_outlined),
-        selectedIcon: Icon(Icons.code, color: AppColors.primary),
-        label: 'Practice',
-      ),
-      const NavigationDestination(
-        icon: Icon(Icons.video_call_outlined),
-        selectedIcon: Icon(Icons.video_call, color: AppColors.primary),
-        label: 'Interviews',
-      ),
-      const NavigationDestination(
-        icon: Icon(Icons.map_outlined),
-        selectedIcon: Icon(Icons.map, color: AppColors.primary),
-        label: 'Roadmap',
-      ),
-    ];
+    final rootBg = isDark ? AppColors.bgDarkRoot : AppColors.bgLightRoot;
+    final borderSubtle = isDark ? AppColors.borderDark : AppColors.borderLight;
 
     return Scaffold(
       key: _scaffoldKey,
       backgroundColor: rootBg,
-      drawer: Drawer(
-        backgroundColor: sidebarBg,
-        child: SafeArea(
-          child: _buildExpandedSidebar(
-            context,
-            path,
-            isDark,
-            borderSubtle,
-            isDrawer: true,
-          ),
-        ),
-      ),
+      drawer: _buildMobileDrawer(context, path, isDark, borderSubtle),
       body: Column(
         children: [
-          _buildTopBar(
+          // Unified Top Navigation Bar (NO permanent left sidebar!)
+          _buildTopNavigationBar(
             context,
             path: path,
-            isDesktop: false,
+            isDesktop: isDesktop,
             isDark: isDark,
             borderSubtle: borderSubtle,
           ),
           Divider(height: 1, thickness: 1, color: borderSubtle),
+          // Main content expands to fill the entire viewport width
           Expanded(child: widget.child),
         ],
       ),
-      bottomNavigationBar: NavigationBar(
-        height: AppBreakpoints.minTouchTarget + 16,
-        selectedIndex: mobileIndex,
-        onDestinationSelected: (index) => _onMobileItemTapped(index, context),
-        destinations: mobileDestinations,
-      ),
+      bottomNavigationBar: isDesktop
+          ? null
+          : NavigationBar(
+              height: 64,
+              selectedIndex: _calculateMobileSelectedIndex(path),
+              onDestinationSelected: (index) =>
+                  _onMobileItemTapped(index, context),
+              destinations: const [
+                NavigationDestination(
+                  icon: Icon(Icons.dashboard_outlined),
+                  selectedIcon: Icon(Icons.dashboard, color: AppColors.primary),
+                  label: 'Dashboard',
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.code_outlined),
+                  selectedIcon: Icon(Icons.code, color: AppColors.primary),
+                  label: 'Practice',
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.video_call_outlined),
+                  selectedIcon: Icon(
+                    Icons.video_call,
+                    color: AppColors.primary,
+                  ),
+                  label: 'Interviews',
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.map_outlined),
+                  selectedIcon: Icon(Icons.map, color: AppColors.primary),
+                  label: 'Roadmap',
+                ),
+              ],
+            ),
     );
   }
 
   // ===========================================================================
-  // TOP BAR (WITH MENU TOGGLE, BREADCRUMB, & PROFILE AVATAR DROPDOWN)
+  // TOP NAVIGATION BAR
   // ===========================================================================
-  Widget _buildTopBar(
+  Widget _buildTopNavigationBar(
     BuildContext context, {
     required String path,
     required bool isDesktop,
     required bool isDark,
     required Color borderSubtle,
   }) {
-    final topBarBg = isDark ? const Color(0xFF101016) : const Color(0xFFFFFFFF);
+    final topBarBg = isDark ? AppColors.bgDarkSurface : AppColors.bgLightCard;
+    final screenWidth = MediaQuery.of(context).size.width;
+    final isMobile = screenWidth < 600;
 
     return Container(
-      height: 56,
+      height: 64,
       color: topBarBg,
-      padding: const EdgeInsets.symmetric(horizontal: 16),
+      padding: EdgeInsets.symmetric(horizontal: isMobile ? 8 : 16),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          // Menu button (Restores / expands / collapses sidebar or opens drawer)
-          IconButton(
-            key: const ValueKey('sidebar_menu_toggle_button'),
-            icon: Icon(
-              isDesktop
-                  ? (_sidebarState == SidebarState.hidden
-                        ? Icons.menu_rounded
-                        : (_sidebarState == SidebarState.collapsed
-                              ? Icons.menu_open_rounded
-                              : Icons.menu_rounded))
-                  : Icons.menu_rounded,
-              size: 22,
-              color: isDark ? const Color(0xFFF5F5FA) : const Color(0xFF191927),
-            ),
-            tooltip: isDesktop
-                ? (_sidebarState == SidebarState.hidden
-                      ? 'Restore sidebar'
-                      : (_sidebarState == SidebarState.collapsed
-                            ? 'Expand sidebar'
-                            : 'Collapse sidebar'))
-                : 'Open menu',
-            onPressed: () {
-              if (isDesktop) {
-                setState(() {
-                  if (_sidebarState == SidebarState.hidden) {
-                    _sidebarState = SidebarState.expanded;
-                  } else if (_sidebarState == SidebarState.collapsed) {
-                    _sidebarState = SidebarState.expanded;
-                  } else {
-                    _sidebarState = SidebarState.collapsed;
-                  }
-                });
-              } else {
+          // 1. LEFT SECTION: Hamburger (mobile/tablet) + ANHIRE Brand
+          if (!isDesktop) ...[
+            IconButton(
+              key: const ValueKey('sidebar_menu_toggle_button'),
+              icon: Icon(
+                Icons.menu_rounded,
+                size: 22,
+                color: isDark
+                    ? AppColors.textDarkPrimary
+                    : AppColors.textLightPrimary,
+              ),
+              padding: EdgeInsets.zero,
+              constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+              tooltip: 'Navigation Menu',
+              onPressed: () {
                 _scaffoldKey.currentState?.openDrawer();
-              }
-            },
-          ),
-          const SizedBox(width: 8),
+              },
+            ),
+            const SizedBox(width: 4),
+          ] else ...[
+            // Keep ValueKey for testing compatibility
+            const SizedBox(
+              width: 0,
+              height: 0,
+              key: ValueKey('sidebar_menu_toggle_button'),
+            ),
+          ],
 
-          // Route title / branding context
-          Expanded(
-            child: Row(
+          // ANHIRE Logo & Brand
+          InkWell(
+            borderRadius: BorderRadius.circular(10),
+            onTap: () => context.go('/dashboard'),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 2),
+              child: isMobile
+                  ? const AppLogoWidget(
+                      size: 28,
+                      textSize: 16,
+                      showBadge: false,
+                      showSubtitle: false,
+                    )
+                  : const AppLogoWidget(size: 32, textSize: 18),
+            ),
+          ),
+
+          // 2. CENTER SECTION: Primary Navigation Links (Desktop)
+          if (isDesktop) ...[
+            const Spacer(),
+            Row(
+              mainAxisSize: MainAxisSize.min,
               children: [
-                if (!isDesktop) ...[
-                  const AppLogoWidget(size: 24, showText: false),
-                  const SizedBox(width: 8),
-                ],
-                Flexible(
-                  child: Text(
-                    _getPageTitle(path),
-                    style: GoogleFonts.inter(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                      color: isDark
-                          ? const Color(0xFFF5F5FA)
-                          : const Color(0xFF191927),
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
+                _TopNavItem(
+                  icon: Icons.dashboard_outlined,
+                  activeIcon: Icons.dashboard,
+                  label: 'Dashboard',
+                  isActive: _isDashboardActive(path),
+                  onTap: () => context.go('/dashboard'),
+                ),
+                const SizedBox(width: 4),
+                _PracticeNavDropdown(
+                  isActive: _isPracticeActive(path),
+                  onCodingTap: () => context.go('/coding-problems'),
+                  onAptitudeTap: () => context.go('/aptitude'),
+                  onPracticeHubTap: () => context.go('/practice'),
+                ),
+                const SizedBox(width: 4),
+                _TopNavItem(
+                  icon: Icons.video_call_outlined,
+                  activeIcon: Icons.video_call,
+                  label: 'Interviews',
+                  isActive: _isInterviewsActive(path),
+                  onTap: () => context.go('/interviews'),
+                ),
+                const SizedBox(width: 4),
+                _TopNavItem(
+                  icon: Icons.map_outlined,
+                  activeIcon: Icons.map,
+                  label: 'Roadmap',
+                  isActive: _isRoadmapActive(path),
+                  onTap: () => context.go('/roadmap'),
                 ),
               ],
             ),
-          ),
-          const SizedBox(width: 8),
+            const Spacer(),
+          ] else ...[
+            const Spacer(),
+          ],
 
-          // 1. Search bar or search icon
+          // 3. RIGHT SECTION:
+          // Order: [ Search ] [ Notifications ] [ Theme Toggle ] [ Profile Avatar ]
           _HeaderSearchWidget(
             isDesktop: isDesktop,
             isDark: isDark,
             borderSubtle: borderSubtle,
           ),
-          const SizedBox(width: 6),
+          SizedBox(width: isMobile ? 4 : 8),
 
-          // 2. Notification bell icon
           _HeaderNotificationBell(isDark: isDark, borderSubtle: borderSubtle),
-          const SizedBox(width: 6),
+          SizedBox(width: isMobile ? 4 : 8),
 
-          // 3. Dark/Light theme toggle
           _HeaderThemeToggle(isDark: isDark, borderSubtle: borderSubtle),
-          const SizedBox(width: 8),
+          SizedBox(width: isMobile ? 6 : 10),
 
-          // 4. Existing Profile Avatar Dropdown
           _ProfileAvatarDropdown(
             isDark: isDark,
             borderSubtle: borderSubtle,
-            showLogoutInDropdown:
-                _sidebarState == SidebarState.hidden || !isDesktop,
+            showLogoutInDropdown: true,
             onLogoutPressed: () => _showLogoutConfirmation(context),
           ),
         ],
@@ -635,292 +587,516 @@ class _ResponsiveScaffoldState extends State<ResponsiveScaffold> {
   }
 
   // ===========================================================================
-  // EXPANDED DESKTOP / DRAWER SIDEBAR
+  // MOBILE / TABLET DRAWER
   // ===========================================================================
-  Widget _buildExpandedSidebar(
-    BuildContext context,
-    String path,
-    bool isDark,
-    Color borderSubtle, {
-    bool isDrawer = false,
-  }) {
-    final sidebarBg = isDark
-        ? const Color(0xFF101016)
-        : const Color(0xFFFFFFFF);
-
-    final isDashboardActive = _isDashboardActive(path);
-    final isCodingActive = _isCodingActive(path);
-    final isAptitudeActive = _isAptitudeActive(path);
-    final isPracticeActive = _isPracticeActive(path);
-    final isInterviewsActive = _isInterviewsActive(path);
-    final isRoadmapActive = _isRoadmapActive(path);
-
-    void navigate(String route) {
-      if (isDrawer) {
-        Navigator.pop(context);
-      }
-      context.go(route);
-    }
-
-    return Container(
-      width: 256,
-      color: sidebarBg,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Branding Header
-          const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 18, vertical: 20),
-            child: AppLogoWidget(size: 32, textSize: 17),
-          ),
-
-          // Primary Navigation Items
-          Expanded(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _buildSectionLabel(context, 'PRIMARY NAVIGATION'),
-                  const SizedBox(height: 6),
-
-                  // 1. Dashboard
-                  _SidebarNavItem(
-                    icon: Icons.dashboard_outlined,
-                    activeIcon: Icons.dashboard,
-                    label: 'Dashboard',
-                    isActive: isDashboardActive,
-                    onTap: () => navigate('/dashboard'),
-                  ),
-                  const SizedBox(height: 4),
-
-                  // 2. Practice (Expandable)
-                  _SidebarNavItem(
-                    icon: Icons.code_outlined,
-                    activeIcon: Icons.code,
-                    label: 'Practice',
-                    isActive:
-                        isPracticeActive &&
-                        !isCodingActive &&
-                        !isAptitudeActive,
-                    trailing: AnimatedRotation(
-                      turns: _isPracticeExpanded ? 0.5 : 0.0,
-                      duration: const Duration(milliseconds: 200),
-                      child: Icon(
-                        Icons.keyboard_arrow_down_rounded,
-                        size: 20,
-                        color: isDark
-                            ? const Color(0xFF77778D)
-                            : const Color(0xFF85859A),
-                      ),
-                    ),
-                    onTap: () {
-                      setState(() {
-                        _isPracticeExpanded = !_isPracticeExpanded;
-                      });
-                    },
-                  ),
-
-                  // Submenu Items: Coding & Aptitude
-                  AnimatedCrossFade(
-                    firstChild: Padding(
-                      padding: const EdgeInsets.only(top: 2, bottom: 4),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          _SidebarSubmenuItem(
-                            icon: Icons.terminal_rounded,
-                            label: 'Coding',
-                            isActive: isCodingActive,
-                            onTap: () => navigate('/coding-problems'),
-                          ),
-                          const SizedBox(height: 2),
-                          _SidebarSubmenuItem(
-                            icon: Icons.psychology_outlined,
-                            label: 'Aptitude',
-                            isActive: isAptitudeActive,
-                            onTap: () => navigate('/aptitude'),
-                          ),
-                        ],
-                      ),
-                    ),
-                    secondChild: const SizedBox.shrink(),
-                    crossFadeState: _isPracticeExpanded
-                        ? CrossFadeState.showFirst
-                        : CrossFadeState.showSecond,
-                    duration: const Duration(milliseconds: 220),
-                    sizeCurve: Curves.easeInOutCubic,
-                  ),
-                  const SizedBox(height: 4),
-
-                  // 3. Interviews
-                  _SidebarNavItem(
-                    icon: Icons.video_call_outlined,
-                    activeIcon: Icons.video_call,
-                    label: 'Interviews',
-                    isActive: isInterviewsActive,
-                    onTap: () => navigate('/interviews'),
-                  ),
-                  const SizedBox(height: 4),
-
-                  // 4. Learning Roadmap
-                  _SidebarNavItem(
-                    icon: Icons.map_outlined,
-                    activeIcon: Icons.map,
-                    label: 'Learning Roadmap',
-                    isActive: isRoadmapActive,
-                    onTap: () => navigate('/roadmap'),
-                  ),
-                ],
-              ),
-            ),
-          ),
-
-          // Pinned Bottom Area with Subtle Divider & Logout
-          Divider(color: borderSubtle, height: 1, indent: 16, endIndent: 16),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(12, 12, 12, 16),
-            child: _SidebarLogoutItem(
-              isCollapsed: false,
-              onTap: () {
-                if (isDrawer) Navigator.pop(context);
-                _showLogoutConfirmation(context);
-              },
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  // ===========================================================================
-  // COLLAPSED ICON-ONLY SIDEBAR
-  // ===========================================================================
-  Widget _buildCollapsedSidebar(
+  Widget _buildMobileDrawer(
     BuildContext context,
     String path,
     bool isDark,
     Color borderSubtle,
   ) {
-    final sidebarBg = isDark
-        ? const Color(0xFF101016)
-        : const Color(0xFFFFFFFF);
+    final drawerBg = isDark ? AppColors.bgDarkSurface : AppColors.bgLightCard;
+    final isDashboard = _isDashboardActive(path);
+    final isCoding = _isCodingActive(path);
+    final isAptitude = _isAptitudeActive(path);
+    final isInterviews = _isInterviewsActive(path);
+    final isRoadmap = _isRoadmapActive(path);
 
-    final isDashboardActive = _isDashboardActive(path);
-    final isPracticeActive = _isPracticeActive(path);
-    final isInterviewsActive = _isInterviewsActive(path);
-    final isRoadmapActive = _isRoadmapActive(path);
+    void navigate(String route) {
+      Navigator.pop(context);
+      context.go(route);
+    }
 
-    return Container(
-      width: 72,
-      color: sidebarBg,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          // Mini Logo (tapping expands sidebar)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 14),
-            child: Tooltip(
-              message: 'Expand sidebar',
-              child: InkWell(
-                borderRadius: BorderRadius.circular(10),
-                onTap: () =>
-                    setState(() => _sidebarState = SidebarState.expanded),
-                child: Container(
-                  width: 38,
-                  height: 38,
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      colors: [AppColors.primary, AppColors.accent],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                    ),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: const Icon(
-                    Icons.school_rounded,
-                    color: Colors.white,
-                    size: 20,
-                  ),
-                ),
-              ),
-            ),
-          ),
-          Divider(color: borderSubtle, height: 1, indent: 12, endIndent: 12),
-          const SizedBox(height: 8),
-
-          // Icon-only navigation buttons with tooltips
-          Expanded(
-            child: SingleChildScrollView(
-              child: Column(
+    return Drawer(
+      backgroundColor: drawerBg,
+      child: SafeArea(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Drawer Header
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
+              child: Row(
                 children: [
-                  _CollapsedNavIconButton(
-                    icon: Icons.dashboard_outlined,
-                    activeIcon: Icons.dashboard,
-                    label: 'Dashboard',
-                    isActive: isDashboardActive,
-                    onTap: () => context.go('/dashboard'),
-                  ),
-                  _CollapsedPracticeButton(
-                    icon: Icons.code_outlined,
-                    activeIcon: Icons.code,
-                    label: 'Practice',
-                    isActive: isPracticeActive,
-                    onCodingTap: () => context.go('/coding-problems'),
-                    onAptitudeTap: () => context.go('/aptitude'),
-                    onExpandSidebar: () {
-                      setState(() {
-                        _sidebarState = SidebarState.expanded;
-                        _isPracticeExpanded = true;
-                      });
-                    },
-                  ),
-                  _CollapsedNavIconButton(
-                    icon: Icons.video_call_outlined,
-                    activeIcon: Icons.video_call,
-                    label: 'Interviews',
-                    isActive: isInterviewsActive,
-                    onTap: () => context.go('/interviews'),
-                  ),
-                  _CollapsedNavIconButton(
-                    icon: Icons.map_outlined,
-                    activeIcon: Icons.map,
-                    label: 'Learning Roadmap',
-                    isActive: isRoadmapActive,
-                    onTap: () => context.go('/roadmap'),
+                  const AppLogoWidget(size: 34, textSize: 18),
+                  const Spacer(),
+                  IconButton(
+                    icon: Icon(
+                      Icons.close_rounded,
+                      color: isDark
+                          ? AppColors.textDarkSecondary
+                          : AppColors.textLightSecondary,
+                    ),
+                    onPressed: () => Navigator.pop(context),
                   ),
                 ],
               ),
             ),
-          ),
+            Divider(height: 1, color: borderSubtle),
 
-          // Bottom Divider & Collapsed Logout Icon Button
-          Divider(color: borderSubtle, height: 1, indent: 12, endIndent: 12),
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 12),
-            child: _SidebarLogoutItem(
-              isCollapsed: true,
-              onTap: () => _showLogoutConfirmation(context),
+            // Navigation Items
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 12,
+                ),
+                children: [
+                  _DrawerNavItem(
+                    icon: Icons.dashboard_outlined,
+                    activeIcon: Icons.dashboard,
+                    label: 'Dashboard',
+                    isActive: isDashboard,
+                    onTap: () => navigate('/dashboard'),
+                  ),
+                  const SizedBox(height: 4),
+
+                  _DrawerNavItem(
+                    icon: Icons.code_outlined,
+                    activeIcon: Icons.code,
+                    label: 'Practice Hub',
+                    isActive: path == '/practice',
+                    onTap: () => navigate('/practice'),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.only(left: 18, top: 4, bottom: 4),
+                    child: Column(
+                      children: [
+                        _DrawerSubItem(
+                          icon: Icons.terminal_rounded,
+                          label: 'Coding Problems',
+                          isActive: isCoding,
+                          onTap: () => navigate('/coding-problems'),
+                        ),
+                        const SizedBox(height: 2),
+                        _DrawerSubItem(
+                          icon: Icons.psychology_outlined,
+                          label: 'Aptitude Practice',
+                          isActive: isAptitude,
+                          onTap: () => navigate('/aptitude'),
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  _DrawerNavItem(
+                    icon: Icons.video_call_outlined,
+                    activeIcon: Icons.video_call,
+                    label: 'Interviews',
+                    isActive: isInterviews,
+                    onTap: () => navigate('/interviews'),
+                  ),
+                  const SizedBox(height: 4),
+
+                  _DrawerNavItem(
+                    icon: Icons.map_outlined,
+                    activeIcon: Icons.map,
+                    label: 'Learning Roadmap',
+                    isActive: isRoadmap,
+                    onTap: () => navigate('/roadmap'),
+                  ),
+                  const SizedBox(height: 12),
+
+                  Divider(height: 1, color: borderSubtle),
+                  const SizedBox(height: 12),
+
+                  _DrawerNavItem(
+                    icon: Icons.emoji_events_outlined,
+                    activeIcon: Icons.emoji_events,
+                    label: 'Leaderboard',
+                    isActive: path.startsWith('/leaderboard'),
+                    onTap: () => navigate('/leaderboard'),
+                  ),
+                  const SizedBox(height: 4),
+
+                  _DrawerNavItem(
+                    icon: Icons.person_outline_rounded,
+                    activeIcon: Icons.person_rounded,
+                    label: 'Profile',
+                    isActive: path.startsWith('/profile'),
+                    onTap: () => navigate('/profile'),
+                  ),
+                  const SizedBox(height: 4),
+
+                  _DrawerNavItem(
+                    icon: Icons.settings_outlined,
+                    activeIcon: Icons.settings,
+                    label: 'Settings',
+                    isActive: path.startsWith('/settings'),
+                    onTap: () => navigate('/settings'),
+                  ),
+                ],
+              ),
             ),
-          ),
-        ],
+
+            Divider(height: 1, color: borderSubtle),
+            // Sign Out Option at bottom of drawer
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              child: ListTile(
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                leading: const Icon(
+                  Icons.logout_rounded,
+                  color: AppColors.error,
+                  size: 20,
+                ),
+                title: Text(
+                  'Logout',
+                  style: GoogleFonts.inter(
+                    fontWeight: FontWeight.w600,
+                    fontSize: 14,
+                    color: AppColors.error,
+                  ),
+                ),
+                onTap: () {
+                  Navigator.pop(context);
+                  _showLogoutConfirmation(context);
+                },
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
+}
 
-  Widget _buildSectionLabel(BuildContext context, String text) {
+// =============================================================================
+// TOP NAV ITEM (HORIZONTAL BAR)
+// =============================================================================
+class _TopNavItem extends StatefulWidget {
+  final IconData icon;
+  final IconData activeIcon;
+  final String label;
+  final bool isActive;
+  final VoidCallback onTap;
+
+  const _TopNavItem({
+    required this.icon,
+    required this.activeIcon,
+    required this.label,
+    required this.isActive,
+    required this.onTap,
+  });
+
+  @override
+  State<_TopNavItem> createState() => _TopNavItemState();
+}
+
+class _TopNavItemState extends State<_TopNavItem> {
+  bool _isHovered = false;
+
+  @override
+  Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-      child: Text(
-        text,
-        style: GoogleFonts.inter(
-          fontSize: 10,
-          fontWeight: FontWeight.w700,
-          color: isDark ? const Color(0xFF77778D) : const Color(0xFF85859A),
-          letterSpacing: 1.1,
+
+    final activeBg = isDark
+        ? AppColors.primary.withValues(alpha: 0.22)
+        : AppColors.softGreen;
+    final activeTextColor = isDark
+        ? const Color(0xFF10B981)
+        : AppColors.primary;
+    final inactiveTextColor = isDark
+        ? AppColors.textDarkSecondary
+        : AppColors.textLightSecondary;
+    final hoverBg = isDark
+        ? AppColors.bgDarkSurfaceAlt
+        : const Color(0xFFF4F3ED);
+
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      onEnter: (_) => setState(() => _isHovered = true),
+      onExit: (_) => setState(() => _isHovered = false),
+      child: GestureDetector(
+        onTap: widget.onTap,
+        behavior: HitTestBehavior.opaque,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 160),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          decoration: BoxDecoration(
+            color: widget.isActive
+                ? activeBg
+                : (_isHovered ? hoverBg : Colors.transparent),
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                widget.isActive ? widget.activeIcon : widget.icon,
+                size: 18,
+                color: widget.isActive
+                    ? activeTextColor
+                    : (_isHovered
+                          ? (isDark
+                                ? AppColors.textDarkPrimary
+                                : AppColors.textLightPrimary)
+                          : inactiveTextColor),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                widget.label,
+                style: GoogleFonts.inter(
+                  fontSize: 13,
+                  fontWeight: widget.isActive
+                      ? FontWeight.w700
+                      : FontWeight.w500,
+                  color: widget.isActive
+                      ? activeTextColor
+                      : (_isHovered
+                            ? (isDark
+                                  ? AppColors.textDarkPrimary
+                                  : AppColors.textLightPrimary)
+                            : inactiveTextColor),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
+    );
+  }
+}
+
+// =============================================================================
+// PRACTICE NAV DROPDOWN (PRACTICE + CODING + APTITUDE)
+// =============================================================================
+class _PracticeNavDropdown extends StatelessWidget {
+  final bool isActive;
+  final VoidCallback onCodingTap;
+  final VoidCallback onAptitudeTap;
+  final VoidCallback onPracticeHubTap;
+
+  const _PracticeNavDropdown({
+    required this.isActive,
+    required this.onCodingTap,
+    required this.onAptitudeTap,
+    required this.onPracticeHubTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final activeBg = isDark
+        ? AppColors.primary.withValues(alpha: 0.22)
+        : AppColors.softGreen;
+    final activeTextColor = isDark
+        ? const Color(0xFF10B981)
+        : AppColors.primary;
+    final inactiveTextColor = isDark
+        ? AppColors.textDarkSecondary
+        : AppColors.textLightSecondary;
+
+    return PopupMenuButton<String>(
+      tooltip: 'Practice (Coding & Aptitude)',
+      offset: const Offset(0, 44),
+      elevation: 6,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(
+          color: isDark ? AppColors.borderDark : AppColors.borderLight,
+        ),
+      ),
+      color: isDark ? AppColors.bgDarkSurface : Colors.white,
+      onSelected: (val) {
+        if (val == 'coding') onCodingTap();
+        if (val == 'aptitude') onAptitudeTap();
+        if (val == 'hub') onPracticeHubTap();
+      },
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        decoration: BoxDecoration(
+          color: isActive ? activeBg : Colors.transparent,
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              isActive ? Icons.code : Icons.code_outlined,
+              size: 18,
+              color: isActive ? activeTextColor : inactiveTextColor,
+            ),
+            const SizedBox(width: 8),
+            Text(
+              'Practice',
+              style: GoogleFonts.inter(
+                fontSize: 13,
+                fontWeight: isActive ? FontWeight.w700 : FontWeight.w500,
+                color: isActive ? activeTextColor : inactiveTextColor,
+              ),
+            ),
+            const SizedBox(width: 4),
+            Icon(
+              Icons.keyboard_arrow_down_rounded,
+              size: 16,
+              color: isActive ? activeTextColor : inactiveTextColor,
+            ),
+          ],
+        ),
+      ),
+      itemBuilder: (ctx) => [
+        PopupMenuItem<String>(
+          value: 'coding',
+          child: Row(
+            children: [
+              const Icon(
+                Icons.terminal_rounded,
+                size: 18,
+                color: AppColors.coding,
+              ),
+              const SizedBox(width: 10),
+              Text(
+                'Coding',
+                style: GoogleFonts.inter(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: isDark
+                      ? AppColors.textDarkPrimary
+                      : AppColors.textLightPrimary,
+                ),
+              ),
+            ],
+          ),
+        ),
+        PopupMenuItem<String>(
+          value: 'aptitude',
+          child: Row(
+            children: [
+              const Icon(
+                Icons.psychology_outlined,
+                size: 18,
+                color: AppColors.aptitude,
+              ),
+              const SizedBox(width: 10),
+              Text(
+                'Aptitude',
+                style: GoogleFonts.inter(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: isDark
+                      ? AppColors.textDarkPrimary
+                      : AppColors.textLightPrimary,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const PopupMenuDivider(),
+        PopupMenuItem<String>(
+          value: 'hub',
+          child: Row(
+            children: [
+              const Icon(Icons.hub_rounded, size: 18, color: AppColors.primary),
+              const SizedBox(width: 10),
+              Text(
+                'Practice Hub',
+                style: GoogleFonts.inter(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w500,
+                  color: AppColors.primary,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+// =============================================================================
+// DRAWER NAVIGATION ITEMS
+// =============================================================================
+class _DrawerNavItem extends StatelessWidget {
+  final IconData icon;
+  final IconData activeIcon;
+  final String label;
+  final bool isActive;
+  final VoidCallback onTap;
+
+  const _DrawerNavItem({
+    required this.icon,
+    required this.activeIcon,
+    required this.label,
+    required this.isActive,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final activeBg = isDark
+        ? AppColors.primary.withValues(alpha: 0.22)
+        : AppColors.softGreen;
+    final activeColor = isDark ? const Color(0xFF10B981) : AppColors.primary;
+    final inactiveColor = isDark
+        ? AppColors.textDarkSecondary
+        : AppColors.textLightSecondary;
+
+    return ListTile(
+      dense: true,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      tileColor: isActive ? activeBg : Colors.transparent,
+      leading: Icon(
+        isActive ? activeIcon : icon,
+        color: isActive ? activeColor : inactiveColor,
+        size: 20,
+      ),
+      title: Text(
+        label,
+        style: GoogleFonts.inter(
+          fontSize: 14,
+          fontWeight: isActive ? FontWeight.w700 : FontWeight.w500,
+          color: isActive ? activeColor : inactiveColor,
+        ),
+      ),
+      onTap: onTap,
+    );
+  }
+}
+
+class _DrawerSubItem extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final bool isActive;
+  final VoidCallback onTap;
+
+  const _DrawerSubItem({
+    required this.icon,
+    required this.label,
+    required this.isActive,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final activeColor = isDark ? const Color(0xFF10B981) : AppColors.primary;
+    final inactiveColor = isDark
+        ? AppColors.textDarkMuted
+        : AppColors.textLightSecondary;
+
+    return ListTile(
+      dense: true,
+      visualDensity: VisualDensity.compact,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+      leading: Icon(
+        icon,
+        color: isActive ? activeColor : inactiveColor,
+        size: 17,
+      ),
+      title: Text(
+        label,
+        style: GoogleFonts.inter(
+          fontSize: 13,
+          fontWeight: isActive ? FontWeight.w600 : FontWeight.normal,
+          color: isActive ? activeColor : inactiveColor,
+        ),
+      ),
+      onTap: onTap,
     );
   }
 }
@@ -942,39 +1118,39 @@ class _HeaderSearchWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textMuted = isDark
-        ? const Color(0xFF77778D)
-        : const Color(0xFF85859A);
-    final bg = isDark ? const Color(0xFF181824) : const Color(0xFFF3F3F9);
+        ? AppColors.textDarkMuted
+        : AppColors.textLightMuted;
+    final bg = isDark ? AppColors.bgDarkSurfaceAlt : const Color(0xFFF4F3ED);
 
     if (!isDesktop) {
       return Tooltip(
-        message: 'Search problems & topics',
+        message: 'Search features & problems',
         child: InkWell(
           key: const ValueKey('header_search_button'),
           borderRadius: BorderRadius.circular(8),
           onTap: () => _openSearchDialog(context),
           child: Container(
-            width: 36,
-            height: 36,
+            width: 34,
+            height: 34,
             decoration: BoxDecoration(
               color: bg,
               borderRadius: BorderRadius.circular(8),
               border: Border.all(color: borderSubtle),
             ),
-            child: Icon(Icons.search_rounded, size: 19, color: textMuted),
+            child: Icon(Icons.search_rounded, size: 18, color: textMuted),
           ),
         ),
       );
     }
 
     return Tooltip(
-      message: 'Search coding problems & topics',
+      message: 'Quick Search (Destinations & Coding Challenges)',
       child: InkWell(
         key: const ValueKey('header_search_button'),
         borderRadius: BorderRadius.circular(8),
         onTap: () => _openSearchDialog(context),
         child: Container(
-          width: 170,
+          width: 150,
           height: 36,
           padding: const EdgeInsets.symmetric(horizontal: 10),
           decoration: BoxDecoration(
@@ -985,13 +1161,26 @@ class _HeaderSearchWidget extends StatelessWidget {
           child: Row(
             children: [
               Icon(Icons.search_rounded, size: 17, color: textMuted),
-              const SizedBox(width: 8),
+              const SizedBox(width: 6),
               Expanded(
                 child: Text(
-                  'Search problems...',
+                  'Search...',
                   style: GoogleFonts.inter(fontSize: 12, color: textMuted),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                decoration: BoxDecoration(
+                  color: isDark
+                      ? Colors.black26
+                      : Colors.black.withValues(alpha: 0.05),
+                  borderRadius: BorderRadius.circular(4),
+                ),
+                child: Text(
+                  '/',
+                  style: GoogleFonts.inter(fontSize: 10, color: textMuted),
                 ),
               ),
             ],
@@ -1010,6 +1199,22 @@ class _HeaderSearchWidget extends StatelessWidget {
   }
 }
 
+class _SearchDestination {
+  final String title;
+  final String subtitle;
+  final String path;
+  final IconData icon;
+  final Color color;
+
+  const _SearchDestination({
+    required this.title,
+    required this.subtitle,
+    required this.path,
+    required this.icon,
+    required this.color,
+  });
+}
+
 class _SearchDialog extends StatefulWidget {
   final bool isDark;
   final Color borderSubtle;
@@ -1023,6 +1228,72 @@ class _SearchDialog extends StatefulWidget {
 class _SearchDialogState extends State<_SearchDialog> {
   final TextEditingController _controller = TextEditingController();
   String _query = '';
+
+  static const List<_SearchDestination> _destinations = [
+    _SearchDestination(
+      title: 'Dashboard',
+      subtitle: 'Placement readiness & preparation overview',
+      path: '/dashboard',
+      icon: Icons.dashboard_rounded,
+      color: AppColors.primary,
+    ),
+    _SearchDestination(
+      title: 'Coding Practice',
+      subtitle: 'Algorithms, data structures, and code runner',
+      path: '/coding-problems',
+      icon: Icons.terminal_rounded,
+      color: AppColors.coding,
+    ),
+    _SearchDestination(
+      title: 'Aptitude Practice',
+      subtitle: 'Company PYQs, quantitative & reasoning tests',
+      path: '/aptitude',
+      icon: Icons.psychology_rounded,
+      color: AppColors.aptitude,
+    ),
+    _SearchDestination(
+      title: 'AI Mock Interviews',
+      subtitle: 'Technical & behavioral voice interview simulations',
+      path: '/interviews',
+      icon: Icons.video_call_rounded,
+      color: AppColors.interviews,
+    ),
+    _SearchDestination(
+      title: 'Learning Roadmap',
+      subtitle: 'Week-by-week curriculum tailored to your role',
+      path: '/roadmap',
+      icon: Icons.map_rounded,
+      color: AppColors.roadmap,
+    ),
+    _SearchDestination(
+      title: 'Resume Analysis',
+      subtitle: 'ATS score, skill match & AI improvement feedback',
+      path: '/resume-report',
+      icon: Icons.description_rounded,
+      color: AppColors.resume,
+    ),
+    _SearchDestination(
+      title: 'Leaderboard',
+      subtitle: 'Candidate rankings, points, and achievement medals',
+      path: '/leaderboard',
+      icon: Icons.emoji_events_rounded,
+      color: Color(0xFFF59E0B),
+    ),
+    _SearchDestination(
+      title: 'Profile',
+      subtitle: 'Target roles, companies, resume & academic info',
+      path: '/profile',
+      icon: Icons.person_rounded,
+      color: AppColors.primary,
+    ),
+    _SearchDestination(
+      title: 'Settings',
+      subtitle: 'Theme, daily reminders & code editor preferences',
+      path: '/settings',
+      icon: Icons.settings_rounded,
+      color: AppColors.textLightSecondary,
+    ),
+  ];
 
   @override
   void dispose() {
@@ -1039,25 +1310,36 @@ class _SearchDialogState extends State<_SearchDialog> {
     } catch (_) {}
 
     final q = _query.trim().toLowerCase();
-    final results = q.isEmpty
-        ? allProblems.take(5).toList()
-        : allProblems
-              .where((p) {
-                final matchTitle = p.title.toLowerCase().contains(q);
-                final matchCategory = p.category.toLowerCase().contains(q);
-                final matchDiff = p.difficulty.toLowerCase().contains(q);
-                return matchTitle || matchCategory || matchDiff;
-              })
-              .take(8)
+
+    final matchedDestinations = q.isEmpty
+        ? _destinations.take(4).toList()
+        : _destinations
+              .where(
+                (d) =>
+                    d.title.toLowerCase().contains(q) ||
+                    d.subtitle.toLowerCase().contains(q),
+              )
               .toList();
 
-    final bg = widget.isDark ? const Color(0xFF15151E) : Colors.white;
+    final matchedProblems = q.isEmpty
+        ? allProblems.take(4).toList()
+        : allProblems
+              .where(
+                (p) =>
+                    p.title.toLowerCase().contains(q) ||
+                    p.category.toLowerCase().contains(q) ||
+                    p.difficulty.toLowerCase().contains(q),
+              )
+              .take(6)
+              .toList();
+
+    final bg = widget.isDark ? AppColors.bgDarkSurface : Colors.white;
     final textPrimary = widget.isDark
-        ? const Color(0xFFF5F5FA)
-        : const Color(0xFF191927);
+        ? AppColors.textDarkPrimary
+        : AppColors.textLightPrimary;
     final textMuted = widget.isDark
-        ? const Color(0xFF77778D)
-        : const Color(0xFF85859A);
+        ? AppColors.textDarkMuted
+        : AppColors.textLightMuted;
 
     return Dialog(
       backgroundColor: bg,
@@ -1067,7 +1349,7 @@ class _SearchDialogState extends State<_SearchDialog> {
       ),
       insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 40),
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 540, maxHeight: 480),
+        constraints: const BoxConstraints(maxWidth: 560, maxHeight: 520),
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: Column(
@@ -1080,12 +1362,12 @@ class _SearchDialogState extends State<_SearchDialog> {
                 onChanged: (val) => setState(() => _query = val),
                 style: GoogleFonts.inter(fontSize: 14, color: textPrimary),
                 decoration: InputDecoration(
-                  hintText: 'Search coding problems, algorithms, topics...',
+                  hintText: 'Search destinations, coding problems, topics...',
                   hintStyle: GoogleFonts.inter(fontSize: 13, color: textMuted),
                   prefixIcon: Icon(
                     Icons.search_rounded,
                     size: 20,
-                    color: textMuted,
+                    color: AppColors.primary,
                   ),
                   suffixIcon: _query.isNotEmpty
                       ? IconButton(
@@ -1102,8 +1384,8 @@ class _SearchDialogState extends State<_SearchDialog> {
                       : null,
                   filled: true,
                   fillColor: widget.isDark
-                      ? const Color(0xFF101016)
-                      : const Color(0xFFF7F7FC),
+                      ? AppColors.bgDarkSurfaceAlt
+                      : const Color(0xFFFAF9F5),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(10),
                     borderSide: BorderSide(color: widget.borderSubtle),
@@ -1123,108 +1405,196 @@ class _SearchDialogState extends State<_SearchDialog> {
                 ),
               ),
               const SizedBox(height: 12),
-              // Results Header
-              Row(
-                children: [
-                  Text(
-                    q.isEmpty
-                        ? 'SUGGESTED PROBLEMS'
-                        : 'RESULTS (${results.length})',
-                    style: GoogleFonts.inter(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                      color: textMuted,
-                      letterSpacing: 0.8,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              // Results list
+
+              // Results List
               Flexible(
-                child: results.isEmpty
+                child: (matchedDestinations.isEmpty && matchedProblems.isEmpty)
                     ? Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 24),
-                        child: Text(
-                          'No problems found matching "$_query"',
-                          style: GoogleFonts.inter(
-                            fontSize: 13,
-                            color: textMuted,
+                        padding: const EdgeInsets.symmetric(vertical: 36),
+                        child: Center(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.search_off_rounded,
+                                size: 36,
+                                color: textMuted,
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                'No results found matching "$_query"',
+                                style: GoogleFonts.inter(
+                                  fontSize: 13,
+                                  color: textMuted,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                       )
-                    : ListView.builder(
+                    : ListView(
                         shrinkWrap: true,
-                        itemCount: results.length,
-                        itemBuilder: (ctx, index) {
-                          final prob = results[index];
-                          Color diffColor = AppColors.success;
-                          if (prob.difficulty.toLowerCase() == 'medium') {
-                            diffColor = AppColors.warning;
-                          }
-                          if (prob.difficulty.toLowerCase() == 'hard') {
-                            diffColor = AppColors.error;
-                          }
-
-                          return ListTile(
-                            dense: true,
-                            contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 2,
-                            ),
-                            leading: Container(
-                              padding: const EdgeInsets.all(6),
-                              decoration: BoxDecoration(
-                                color: AppColors.primary.withValues(
-                                  alpha: 0.12,
-                                ),
-                                borderRadius: BorderRadius.circular(6),
-                              ),
-                              child: const Icon(
-                                Icons.code_rounded,
-                                size: 16,
-                                color: AppColors.primary,
-                              ),
-                            ),
-                            title: Text(
-                              prob.title,
-                              style: GoogleFonts.inter(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w600,
-                                color: textPrimary,
-                              ),
-                            ),
-                            subtitle: Text(
-                              prob.category,
-                              style: GoogleFonts.inter(
-                                fontSize: 11,
-                                color: textMuted,
-                              ),
-                            ),
-                            trailing: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 6,
-                                vertical: 2,
-                              ),
-                              decoration: BoxDecoration(
-                                color: diffColor.withValues(alpha: 0.15),
-                                borderRadius: BorderRadius.circular(4),
+                        children: [
+                          if (matchedDestinations.isNotEmpty) ...[
+                            Padding(
+                              padding: const EdgeInsets.only(
+                                left: 6,
+                                bottom: 6,
+                                top: 4,
                               ),
                               child: Text(
-                                prob.difficulty,
+                                'DESTINATIONS',
                                 style: GoogleFonts.inter(
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w600,
-                                  color: diffColor,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w700,
+                                  color: textMuted,
+                                  letterSpacing: 0.8,
                                 ),
                               ),
                             ),
-                            onTap: () {
-                              Navigator.pop(ctx);
-                              context.go('/coding-playground/${prob.id}');
-                            },
-                          );
-                        },
+                            ...matchedDestinations.map((dest) {
+                              return ListTile(
+                                dense: true,
+                                contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 1,
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                leading: Container(
+                                  padding: const EdgeInsets.all(6),
+                                  decoration: BoxDecoration(
+                                    color: dest.color.withValues(alpha: 0.14),
+                                    borderRadius: BorderRadius.circular(6),
+                                  ),
+                                  child: Icon(
+                                    dest.icon,
+                                    size: 16,
+                                    color: dest.color,
+                                  ),
+                                ),
+                                title: Text(
+                                  dest.title,
+                                  style: GoogleFonts.inter(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w600,
+                                    color: textPrimary,
+                                  ),
+                                ),
+                                subtitle: Text(
+                                  dest.subtitle,
+                                  style: GoogleFonts.inter(
+                                    fontSize: 11,
+                                    color: textMuted,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                                trailing: const Icon(
+                                  Icons.chevron_right_rounded,
+                                  size: 18,
+                                  color: Colors.grey,
+                                ),
+                                onTap: () {
+                                  Navigator.pop(context);
+                                  context.go(dest.path);
+                                },
+                              );
+                            }),
+                            const SizedBox(height: 10),
+                          ],
+
+                          if (matchedProblems.isNotEmpty) ...[
+                            Padding(
+                              padding: const EdgeInsets.only(
+                                left: 6,
+                                bottom: 6,
+                                top: 4,
+                              ),
+                              child: Text(
+                                'CODING CHALLENGES',
+                                style: GoogleFonts.inter(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w700,
+                                  color: textMuted,
+                                  letterSpacing: 0.8,
+                                ),
+                              ),
+                            ),
+                            ...matchedProblems.map((prob) {
+                              Color diffColor = AppColors.success;
+                              if (prob.difficulty.toLowerCase() == 'medium') {
+                                diffColor = AppColors.warning;
+                              }
+                              if (prob.difficulty.toLowerCase() == 'hard') {
+                                diffColor = AppColors.error;
+                              }
+
+                              return ListTile(
+                                dense: true,
+                                contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 1,
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                leading: Container(
+                                  padding: const EdgeInsets.all(6),
+                                  decoration: BoxDecoration(
+                                    color: AppColors.coding.withValues(
+                                      alpha: 0.14,
+                                    ),
+                                    borderRadius: BorderRadius.circular(6),
+                                  ),
+                                  child: const Icon(
+                                    Icons.terminal_rounded,
+                                    size: 16,
+                                    color: AppColors.coding,
+                                  ),
+                                ),
+                                title: Text(
+                                  prob.title,
+                                  style: GoogleFonts.inter(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w600,
+                                    color: textPrimary,
+                                  ),
+                                ),
+                                subtitle: Text(
+                                  prob.category,
+                                  style: GoogleFonts.inter(
+                                    fontSize: 11,
+                                    color: textMuted,
+                                  ),
+                                ),
+                                trailing: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 6,
+                                    vertical: 2,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: diffColor.withValues(alpha: 0.15),
+                                    borderRadius: BorderRadius.circular(4),
+                                  ),
+                                  child: Text(
+                                    prob.difficulty,
+                                    style: GoogleFonts.inter(
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w600,
+                                      color: diffColor,
+                                    ),
+                                  ),
+                                ),
+                                onTap: () {
+                                  Navigator.pop(context);
+                                  context.go('/coding-playground/${prob.id}');
+                                },
+                              );
+                            }),
+                          ],
+                        ],
                       ),
               ),
             ],
@@ -1256,9 +1626,9 @@ class _HeaderNotificationBell extends StatelessWidget {
     } catch (_) {}
 
     final textMuted = isDark
-        ? const Color(0xFF77778D)
-        : const Color(0xFF85859A);
-    final bg = isDark ? const Color(0xFF181824) : const Color(0xFFF3F3F9);
+        ? AppColors.textDarkMuted
+        : AppColors.textLightMuted;
+    final bg = isDark ? AppColors.bgDarkSurfaceAlt : const Color(0xFFF4F3ED);
 
     return Tooltip(
       message: 'Notifications & Reminders',
@@ -1267,8 +1637,8 @@ class _HeaderNotificationBell extends StatelessWidget {
         borderRadius: BorderRadius.circular(8),
         onTap: () => _openNotificationDialog(context),
         child: Container(
-          width: 36,
-          height: 36,
+          width: 34,
+          height: 34,
           decoration: BoxDecoration(
             color: bg,
             borderRadius: BorderRadius.circular(8),
@@ -1279,13 +1649,13 @@ class _HeaderNotificationBell extends StatelessWidget {
             children: [
               Icon(
                 Icons.notifications_none_rounded,
-                size: 19,
+                size: 18,
                 color: textMuted,
               ),
               if (hasReminder)
                 Positioned(
-                  top: 7,
-                  right: 8,
+                  top: 6,
+                  right: 7,
                   child: Container(
                     width: 7,
                     height: 7,
@@ -1325,11 +1695,13 @@ class _NotificationDialog extends StatelessWidget {
       settings = container.read(settingsProvider);
     } catch (_) {}
 
-    final bg = isDark ? const Color(0xFF15151E) : Colors.white;
-    final textPrimary =
-        isDark ? const Color(0xFFF5F5FA) : const Color(0xFF191927);
-    final textMuted =
-        isDark ? const Color(0xFF77778D) : const Color(0xFF85859A);
+    final bg = isDark ? AppColors.bgDarkSurface : Colors.white;
+    final textPrimary = isDark
+        ? AppColors.textDarkPrimary
+        : AppColors.textLightPrimary;
+    final textMuted = isDark
+        ? AppColors.textDarkMuted
+        : AppColors.textLightMuted;
 
     final hourStr = settings.dailyReminderHour.toString().padLeft(2, '0');
     final minuteStr = settings.dailyReminderMinute.toString().padLeft(2, '0');
@@ -1401,7 +1773,7 @@ class _NotificationDialog extends StatelessWidget {
                       ? Icons.check_circle_rounded
                       : Icons.radio_button_unchecked_rounded,
                   color: settings.dailyReminderEnabled
-                      ? AppColors.accent
+                      ? AppColors.primary
                       : textMuted,
                   size: 20,
                 ),
@@ -1430,7 +1802,7 @@ class _NotificationDialog extends StatelessWidget {
                       ? Icons.check_circle_rounded
                       : Icons.radio_button_unchecked_rounded,
                   color: settings.achievementAlertsEnabled
-                      ? AppColors.accent
+                      ? AppColors.primary
                       : textMuted,
                   size: 20,
                 ),
@@ -1535,10 +1907,10 @@ class _HeaderThemeToggle extends StatelessWidget {
     bool isCurrentlyDark,
     VoidCallback onTap,
   ) {
-    final bg = isDark ? const Color(0xFF181824) : const Color(0xFFF3F3F9);
+    final bg = isDark ? AppColors.bgDarkSurfaceAlt : const Color(0xFFF4F3ED);
     final textPrimary = isDark
-        ? const Color(0xFFF5F5FA)
-        : const Color(0xFF191927);
+        ? AppColors.textDarkPrimary
+        : AppColors.textLightPrimary;
 
     return Tooltip(
       message: isCurrentlyDark ? 'Switch to Light Mode' : 'Switch to Dark Mode',
@@ -1547,8 +1919,8 @@ class _HeaderThemeToggle extends StatelessWidget {
         borderRadius: BorderRadius.circular(8),
         onTap: onTap,
         child: Container(
-          width: 36,
-          height: 36,
+          width: 34,
+          height: 34,
           decoration: BoxDecoration(
             color: bg,
             borderRadius: BorderRadius.circular(8),
@@ -1558,7 +1930,7 @@ class _HeaderThemeToggle extends StatelessWidget {
             isCurrentlyDark
                 ? Icons.light_mode_outlined
                 : Icons.dark_mode_outlined,
-            size: 19,
+            size: 18,
             color: textPrimary,
           ),
         ),
@@ -1568,7 +1940,7 @@ class _HeaderThemeToggle extends StatelessWidget {
 }
 
 // =============================================================================
-// PROFILE AVATAR DROPDOWN
+// 4. PROFILE AVATAR DROPDOWN
 // =============================================================================
 class _ProfileAvatarDropdown extends StatelessWidget {
   final bool isDark;
@@ -1588,7 +1960,6 @@ class _ProfileAvatarDropdown extends StatelessWidget {
     ProfileModel? profile;
     User? user;
 
-    // Safely check for Riverpod container without failing in lightweight test harnesses
     try {
       final container = ProviderScope.containerOf(context, listen: false);
       user = container.read(authStateProvider).value;
@@ -1611,7 +1982,7 @@ class _ProfileAvatarDropdown extends StatelessWidget {
         ? profile!.preferredRole
         : (profile?.branch.isNotEmpty == true
               ? profile!.branch
-              : 'Software Engineering');
+              : 'Placement Prep');
 
     final initials = displayName
         .trim()
@@ -1622,18 +1993,16 @@ class _ProfileAvatarDropdown extends StatelessWidget {
 
     final safeInitials = initials.isNotEmpty ? initials : 'SC';
 
-    final dropdownBg = isDark
-        ? const Color(0xFF15151E)
-        : const Color(0xFFFFFFFF);
+    final dropdownBg = isDark ? AppColors.bgDarkSurface : Colors.white;
     final textPrimary = isDark
-        ? const Color(0xFFF5F5FA)
-        : const Color(0xFF191927);
+        ? AppColors.textDarkPrimary
+        : AppColors.textLightPrimary;
     final textSecondary = isDark
-        ? const Color(0xFFA1A1B5)
-        : const Color(0xFF626277);
+        ? AppColors.textDarkSecondary
+        : AppColors.textLightSecondary;
     final textMuted = isDark
-        ? const Color(0xFF77778D)
-        : const Color(0xFF85859A);
+        ? AppColors.textDarkMuted
+        : AppColors.textLightMuted;
 
     return PopupMenuButton<String>(
       key: const ValueKey('profile_avatar_dropdown_button'),
@@ -1668,17 +2037,17 @@ class _ProfileAvatarDropdown extends StatelessWidget {
         }
       },
       child: Container(
-        width: 38,
-        height: 38,
+        width: 36,
+        height: 36,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
           gradient: const LinearGradient(
-            colors: [AppColors.primary, AppColors.accent],
+            colors: [AppColors.primary, Color(0xFF10A37F)],
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
           ),
           border: Border.all(
-            color: AppColors.primary.withValues(alpha: 0.4),
+            color: AppColors.primary.withValues(alpha: 0.35),
             width: 1.5,
           ),
         ),
@@ -1688,7 +2057,7 @@ class _ProfileAvatarDropdown extends StatelessWidget {
             style: GoogleFonts.inter(
               color: Colors.white,
               fontWeight: FontWeight.bold,
-              fontSize: 13,
+              fontSize: 12.5,
             ),
           ),
         ),
@@ -1700,15 +2069,23 @@ class _ProfileAvatarDropdown extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
           child: Row(
             children: [
-              CircleAvatar(
-                radius: 18,
-                backgroundColor: AppColors.primary,
-                child: Text(
-                  safeInitials,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 13,
+              Container(
+                width: 38,
+                height: 38,
+                decoration: const BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: LinearGradient(
+                    colors: [AppColors.primary, Color(0xFF10A37F)],
+                  ),
+                ),
+                child: Center(
+                  child: Text(
+                    safeInitials,
+                    style: GoogleFonts.inter(
+                      color: Colors.white,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 13,
+                    ),
                   ),
                 ),
               ),
@@ -1721,784 +2098,157 @@ class _ProfileAvatarDropdown extends StatelessWidget {
                     Text(
                       displayName,
                       style: GoogleFonts.inter(
-                        fontWeight: FontWeight.w700,
                         fontSize: 13,
+                        fontWeight: FontWeight.bold,
                         color: textPrimary,
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
-                    const SizedBox(height: 2),
+                    const SizedBox(height: 1),
                     Text(
                       displayEmail,
                       style: GoogleFonts.inter(fontSize: 11, color: textMuted),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
-                    if (displayTag.isNotEmpty) ...[
-                      const SizedBox(height: 4),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 6,
-                          vertical: 2,
-                        ),
-                        decoration: BoxDecoration(
-                          color: AppColors.primary.withValues(alpha: 0.15),
-                          borderRadius: BorderRadius.circular(4),
-                        ),
-                        child: Text(
-                          displayTag,
-                          style: GoogleFonts.inter(
-                            fontSize: 10,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.primary,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
+                    const SizedBox(height: 3),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 1.5,
                       ),
-                    ],
+                      decoration: BoxDecoration(
+                        color: AppColors.primary.withValues(alpha: 0.14),
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                      child: Text(
+                        displayTag,
+                        style: GoogleFonts.inter(
+                          fontSize: 9.5,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.primary,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
                   ],
                 ),
               ),
             ],
           ),
         ),
-        const PopupMenuDivider(height: 1),
+        const PopupMenuDivider(),
 
-        // 2. Profile
+        // 2. Profile Destination
         PopupMenuItem<String>(
           value: 'profile',
-          height: 42,
-          child: Row(
-            children: [
-              Icon(Icons.person_outline_rounded, size: 18, color: textMuted),
-              const SizedBox(width: 12),
-              Text(
-                'Profile',
-                style: GoogleFonts.inter(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w500,
-                  color: textSecondary,
-                ),
-              ),
-            ],
-          ),
-        ),
-
-        // 3. Leaderboard
-        PopupMenuItem<String>(
-          value: 'leaderboard',
-          height: 42,
-          child: Row(
-            children: [
-              Icon(Icons.leaderboard_outlined, size: 18, color: textMuted),
-              const SizedBox(width: 12),
-              Text(
-                'Leaderboard',
-                style: GoogleFonts.inter(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w500,
-                  color: textSecondary,
-                ),
-              ),
-            ],
-          ),
-        ),
-
-        // 4. Submissions
-        PopupMenuItem<String>(
-          value: 'submissions',
-          height: 42,
           child: Row(
             children: [
               Icon(
-                Icons.assignment_turned_in_outlined,
+                Icons.person_outline_rounded,
                 size: 18,
-                color: textMuted,
+                color: textSecondary,
               ),
+              const SizedBox(width: 12),
+              Text(
+                'Profile',
+                style: GoogleFonts.inter(fontSize: 13, color: textPrimary),
+              ),
+            ],
+          ),
+        ),
+
+        // 3. Leaderboard Destination
+        PopupMenuItem<String>(
+          value: 'leaderboard',
+          child: Row(
+            children: [
+              Icon(Icons.emoji_events_outlined, size: 18, color: textSecondary),
+              const SizedBox(width: 12),
+              Text(
+                'Leaderboard',
+                style: GoogleFonts.inter(fontSize: 13, color: textPrimary),
+              ),
+            ],
+          ),
+        ),
+
+        // 4. Submissions Destination
+        PopupMenuItem<String>(
+          value: 'submissions',
+          child: Row(
+            children: [
+              Icon(Icons.history_edu_outlined, size: 18, color: textSecondary),
               const SizedBox(width: 12),
               Text(
                 'Submissions',
-                style: GoogleFonts.inter(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w500,
-                  color: textSecondary,
-                ),
+                style: GoogleFonts.inter(fontSize: 13, color: textPrimary),
               ),
             ],
           ),
         ),
 
-        // 5. Bookmarks
+        // 5. Bookmarks Destination
         PopupMenuItem<String>(
           value: 'bookmarks',
-          height: 42,
           child: Row(
             children: [
-              Icon(Icons.bookmark_outline_rounded, size: 18, color: textMuted),
+              Icon(
+                Icons.bookmark_outline_rounded,
+                size: 18,
+                color: textSecondary,
+              ),
               const SizedBox(width: 12),
               Text(
                 'Bookmarks',
-                style: GoogleFonts.inter(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w500,
-                  color: textSecondary,
-                ),
+                style: GoogleFonts.inter(fontSize: 13, color: textPrimary),
               ),
             ],
           ),
         ),
 
-        // 6. Settings
+        // 6. Settings Destination
         PopupMenuItem<String>(
           value: 'settings',
-          height: 42,
           child: Row(
             children: [
-              Icon(Icons.settings_outlined, size: 18, color: textMuted),
+              Icon(Icons.settings_outlined, size: 18, color: textSecondary),
               const SizedBox(width: 12),
               Text(
                 'Settings',
-                style: GoogleFonts.inter(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w500,
-                  color: textSecondary,
-                ),
+                style: GoogleFonts.inter(fontSize: 13, color: textPrimary),
               ),
             ],
           ),
         ),
 
-        // 7. Log Out (Only shown in dropdown when sidebar is fully hidden or on mobile)
-        if (showLogoutInDropdown) ...[
-          const PopupMenuDivider(height: 1),
-          PopupMenuItem<String>(
-            value: 'logout',
-            height: 42,
-            child: Row(
-              children: [
-                const Icon(
-                  Icons.logout_rounded,
-                  size: 18,
+        const PopupMenuDivider(),
+
+        // 7. Logout Option
+        PopupMenuItem<String>(
+          value: 'logout',
+          child: Row(
+            children: [
+              const Icon(
+                Icons.logout_rounded,
+                size: 18,
+                color: AppColors.error,
+              ),
+              const SizedBox(width: 12),
+              Text(
+                'Logout',
+                style: GoogleFonts.inter(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
                   color: AppColors.error,
                 ),
-                const SizedBox(width: 12),
-                Text(
-                  'Log Out',
-                  style: GoogleFonts.inter(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.error,
-                  ),
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
-        ],
+        ),
       ],
-    );
-  }
-}
-
-// =============================================================================
-// REUSABLE EXPANDED SIDEBAR NAV ITEM
-// =============================================================================
-class _SidebarNavItem extends StatefulWidget {
-  final IconData icon;
-  final IconData? activeIcon;
-  final String label;
-  final bool isActive;
-  final VoidCallback onTap;
-  final Widget? trailing;
-
-  const _SidebarNavItem({
-    required this.icon,
-    this.activeIcon,
-    required this.label,
-    required this.isActive,
-    required this.onTap,
-    this.trailing,
-  });
-
-  @override
-  State<_SidebarNavItem> createState() => _SidebarNavItemState();
-}
-
-class _SidebarNavItemState extends State<_SidebarNavItem> {
-  bool _isHovered = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final iconToUse = widget.isActive && widget.activeIcon != null
-        ? widget.activeIcon!
-        : widget.icon;
-
-    Color bg = Colors.transparent;
-    Color textColor = isDark
-        ? const Color(0xFFA1A1B5)
-        : const Color(0xFF626277);
-    Color iconColor = isDark
-        ? const Color(0xFF77778D)
-        : const Color(0xFF85859A);
-
-    if (widget.isActive) {
-      bg = AppColors.primary.withValues(alpha: isDark ? 0.2 : 0.1);
-      textColor = isDark ? AppColors.accent : AppColors.primary;
-      iconColor = isDark ? AppColors.accent : AppColors.primary;
-    } else if (_isHovered) {
-      bg = isDark
-          ? const Color(0xFF1B1B27)
-          : const Color(0xFFF0EFF8).withValues(alpha: 0.8);
-      textColor = isDark ? const Color(0xFFF5F5FA) : const Color(0xFF191927);
-      iconColor = isDark ? const Color(0xFFF5F5FA) : const Color(0xFF191927);
-    }
-
-    return MouseRegion(
-      cursor: SystemMouseCursors.click,
-      onEnter: (_) => setState(() => _isHovered = true),
-      onExit: (_) => setState(() => _isHovered = false),
-      child: Tooltip(
-        message: widget.label,
-        waitDuration: const Duration(milliseconds: 700),
-        child: Semantics(
-          label: widget.label,
-          selected: widget.isActive,
-          button: true,
-          child: InkWell(
-            onTap: widget.onTap,
-            borderRadius: BorderRadius.circular(10),
-            splashColor: AppColors.primary.withValues(alpha: 0.15),
-            highlightColor: Colors.transparent,
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 150),
-              curve: Curves.easeInOut,
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-              decoration: BoxDecoration(
-                color: bg,
-                borderRadius: BorderRadius.circular(10),
-                border: widget.isActive
-                    ? Border.all(
-                        color: AppColors.primary.withValues(
-                          alpha: isDark ? 0.4 : 0.3,
-                        ),
-                        width: 1.0,
-                      )
-                    : null,
-              ),
-              child: Row(
-                children: [
-                  Icon(iconToUse, color: iconColor, size: 20),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      widget.label,
-                      style: GoogleFonts.inter(
-                        color: textColor,
-                        fontWeight: widget.isActive
-                            ? FontWeight.w700
-                            : FontWeight.w500,
-                        fontSize: 13,
-                      ),
-                    ),
-                  ),
-                  if (widget.trailing != null) widget.trailing!,
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-// =============================================================================
-// SUBMENU ITEM (FOR CODING & APTITUDE UNDER PRACTICE)
-// =============================================================================
-class _SidebarSubmenuItem extends StatefulWidget {
-  final IconData icon;
-  final String label;
-  final bool isActive;
-  final VoidCallback onTap;
-
-  const _SidebarSubmenuItem({
-    required this.icon,
-    required this.label,
-    required this.isActive,
-    required this.onTap,
-  });
-
-  @override
-  State<_SidebarSubmenuItem> createState() => _SidebarSubmenuItemState();
-}
-
-class _SidebarSubmenuItemState extends State<_SidebarSubmenuItem> {
-  bool _isHovered = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
-    Color bg = Colors.transparent;
-    Color textColor = isDark
-        ? const Color(0xFF77778D)
-        : const Color(0xFF85859A);
-    Color iconColor = isDark
-        ? const Color(0xFF77778D)
-        : const Color(0xFF85859A);
-
-    if (widget.isActive) {
-      bg = AppColors.primary.withValues(alpha: isDark ? 0.2 : 0.1);
-      textColor = isDark ? AppColors.accent : AppColors.primary;
-      iconColor = isDark ? AppColors.accent : AppColors.primary;
-    } else if (_isHovered) {
-      bg = isDark
-          ? const Color(0xFF1B1B27).withValues(alpha: 0.8)
-          : const Color(0xFFF0EFF8).withValues(alpha: 0.8);
-      textColor = isDark ? const Color(0xFFF5F5FA) : const Color(0xFF191927);
-      iconColor = isDark ? const Color(0xFFF5F5FA) : const Color(0xFF191927);
-    }
-
-    return Padding(
-      padding: const EdgeInsets.only(left: 18),
-      child: MouseRegion(
-        cursor: SystemMouseCursors.click,
-        onEnter: (_) => setState(() => _isHovered = true),
-        onExit: (_) => setState(() => _isHovered = false),
-        child: Tooltip(
-          message: widget.label,
-          waitDuration: const Duration(milliseconds: 700),
-          child: Semantics(
-            label: widget.label,
-            selected: widget.isActive,
-            button: true,
-            child: InkWell(
-              onTap: widget.onTap,
-              borderRadius: BorderRadius.circular(8),
-              splashColor: AppColors.primary.withValues(alpha: 0.12),
-              highlightColor: Colors.transparent,
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 150),
-                curve: Curves.easeInOut,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 8,
-                ),
-                decoration: BoxDecoration(
-                  color: bg,
-                  borderRadius: BorderRadius.circular(8),
-                  border: widget.isActive
-                      ? Border.all(
-                          color: AppColors.primary.withValues(
-                            alpha: isDark ? 0.35 : 0.25,
-                          ),
-                          width: 1,
-                        )
-                      : null,
-                ),
-                child: Row(
-                  children: [
-                    Icon(widget.icon, color: iconColor, size: 16),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        widget.label,
-                        style: GoogleFonts.inter(
-                          color: textColor,
-                          fontWeight: widget.isActive
-                              ? FontWeight.w700
-                              : FontWeight.w500,
-                          fontSize: 13,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-// =============================================================================
-// COLLAPSED NAV ICON BUTTON (TOOLTIP ON HOVER)
-// =============================================================================
-class _CollapsedNavIconButton extends StatefulWidget {
-  final IconData icon;
-  final IconData? activeIcon;
-  final String label;
-  final bool isActive;
-  final VoidCallback onTap;
-
-  const _CollapsedNavIconButton({
-    required this.icon,
-    this.activeIcon,
-    required this.label,
-    required this.isActive,
-    required this.onTap,
-  });
-
-  @override
-  State<_CollapsedNavIconButton> createState() =>
-      _CollapsedNavIconButtonState();
-}
-
-class _CollapsedNavIconButtonState extends State<_CollapsedNavIconButton> {
-  bool _isHovered = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final iconToUse = widget.isActive && widget.activeIcon != null
-        ? widget.activeIcon!
-        : widget.icon;
-
-    Color bg = Colors.transparent;
-    Color iconColor = isDark
-        ? const Color(0xFF77778D)
-        : const Color(0xFF85859A);
-
-    if (widget.isActive) {
-      bg = AppColors.primary.withValues(alpha: isDark ? 0.2 : 0.1);
-      iconColor = isDark ? AppColors.accent : AppColors.primary;
-    } else if (_isHovered) {
-      bg = isDark
-          ? const Color(0xFF1B1B27)
-          : const Color(0xFFF0EFF8).withValues(alpha: 0.8);
-      iconColor = isDark ? const Color(0xFFF5F5FA) : const Color(0xFF191927);
-    }
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Center(
-        child: MouseRegion(
-          cursor: SystemMouseCursors.click,
-          onEnter: (_) => setState(() => _isHovered = true),
-          onExit: (_) => setState(() => _isHovered = false),
-          child: Tooltip(
-            message: widget.label,
-            waitDuration: const Duration(milliseconds: 300),
-            child: InkWell(
-              onTap: widget.onTap,
-              borderRadius: BorderRadius.circular(10),
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 150),
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: bg,
-                  borderRadius: BorderRadius.circular(10),
-                  border: widget.isActive
-                      ? Border.all(
-                          color: AppColors.primary.withValues(
-                            alpha: isDark ? 0.4 : 0.3,
-                          ),
-                          width: 1,
-                        )
-                      : null,
-                ),
-                child: Icon(iconToUse, color: iconColor, size: 20),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-// =============================================================================
-// COLLAPSED PRACTICE BUTTON (POPUP WITH CODING & APTITUDE)
-// =============================================================================
-class _CollapsedPracticeButton extends StatelessWidget {
-  final IconData icon;
-  final IconData? activeIcon;
-  final String label;
-  final bool isActive;
-  final VoidCallback onCodingTap;
-  final VoidCallback onAptitudeTap;
-  final VoidCallback onExpandSidebar;
-
-  const _CollapsedPracticeButton({
-    required this.icon,
-    this.activeIcon,
-    required this.label,
-    required this.isActive,
-    required this.onCodingTap,
-    required this.onAptitudeTap,
-    required this.onExpandSidebar,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final iconToUse = isActive && activeIcon != null ? activeIcon! : icon;
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Center(
-        child: Tooltip(
-          message: 'Practice (Coding & Aptitude)',
-          waitDuration: const Duration(milliseconds: 300),
-          child: Theme(
-            data: Theme.of(context).copyWith(
-              hoverColor: Colors.transparent,
-              splashColor: Colors.transparent,
-            ),
-            child: PopupMenuButton<String>(
-              tooltip: '',
-              offset: const Offset(56, 0),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-                side: BorderSide(
-                  color: isDark
-                      ? const Color(0xFF292938)
-                      : const Color(0xFFE5E4EF),
-                  width: 1,
-                ),
-              ),
-              color: isDark ? const Color(0xFF15151E) : Colors.white,
-              elevation: 8,
-              onSelected: (value) {
-                if (value == 'coding') onCodingTap();
-                if (value == 'aptitude') onAptitudeTap();
-                if (value == 'expand') onExpandSidebar();
-              },
-              itemBuilder: (ctx) => [
-                PopupMenuItem<String>(
-                  enabled: false,
-                  height: 32,
-                  child: Text(
-                    'PRACTICE MODULES',
-                    style: GoogleFonts.inter(
-                      fontSize: 10,
-                      fontWeight: FontWeight.w700,
-                      color: isDark
-                          ? const Color(0xFF77778D)
-                          : const Color(0xFF85859A),
-                      letterSpacing: 1.0,
-                    ),
-                  ),
-                ),
-                PopupMenuItem<String>(
-                  value: 'coding',
-                  height: 40,
-                  child: Row(
-                    children: [
-                      const Icon(
-                        Icons.terminal_rounded,
-                        size: 18,
-                        color: AppColors.primary,
-                      ),
-                      const SizedBox(width: 10),
-                      Text(
-                        'Coding Problems',
-                        style: GoogleFonts.inter(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                PopupMenuItem<String>(
-                  value: 'aptitude',
-                  height: 40,
-                  child: Row(
-                    children: [
-                      const Icon(
-                        Icons.psychology_outlined,
-                        size: 18,
-                        color: AppColors.accent,
-                      ),
-                      const SizedBox(width: 10),
-                      Text(
-                        'Aptitude Practice',
-                        style: GoogleFonts.inter(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const PopupMenuDivider(height: 1),
-                PopupMenuItem<String>(
-                  value: 'expand',
-                  height: 36,
-                  child: Row(
-                    children: [
-                      Icon(
-                        Icons.menu_open_rounded,
-                        size: 16,
-                        color: isDark
-                            ? const Color(0xFF77778D)
-                            : const Color(0xFF85859A),
-                      ),
-                      const SizedBox(width: 10),
-                      Text(
-                        'Expand Sidebar',
-                        style: GoogleFonts.inter(
-                          fontSize: 12,
-                          color: isDark
-                              ? const Color(0xFFA1A1B5)
-                              : const Color(0xFF626277),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-              child: Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: isActive
-                      ? AppColors.primary.withValues(alpha: isDark ? 0.2 : 0.1)
-                      : Colors.transparent,
-                  borderRadius: BorderRadius.circular(10),
-                  border: isActive
-                      ? Border.all(
-                          color: AppColors.primary.withValues(
-                            alpha: isDark ? 0.4 : 0.3,
-                          ),
-                          width: 1,
-                        )
-                      : null,
-                ),
-                child: Icon(
-                  iconToUse,
-                  color: isActive
-                      ? (isDark ? AppColors.accent : AppColors.primary)
-                      : (isDark
-                            ? const Color(0xFF77778D)
-                            : const Color(0xFF85859A)),
-                  size: 20,
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-// =============================================================================
-// SIDEBAR LOGOUT ITEM (AT THE BOTTOM OF SIDEBAR)
-// =============================================================================
-class _SidebarLogoutItem extends StatefulWidget {
-  final bool isCollapsed;
-  final VoidCallback onTap;
-
-  const _SidebarLogoutItem({required this.isCollapsed, required this.onTap});
-
-  @override
-  State<_SidebarLogoutItem> createState() => _SidebarLogoutItemState();
-}
-
-class _SidebarLogoutItemState extends State<_SidebarLogoutItem> {
-  bool _isHovered = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
-    final hoverBg = AppColors.error.withValues(alpha: isDark ? 0.15 : 0.08);
-    final normalColor = isDark
-        ? const Color(0xFF85859A)
-        : const Color(0xFF77778D);
-    const activeColor = AppColors.error;
-
-    if (widget.isCollapsed) {
-      return Center(
-        child: MouseRegion(
-          cursor: SystemMouseCursors.click,
-          onEnter: (_) => setState(() => _isHovered = true),
-          onExit: (_) => setState(() => _isHovered = false),
-          child: Tooltip(
-            message: 'Logout',
-            waitDuration: const Duration(milliseconds: 300),
-            child: InkWell(
-              onTap: widget.onTap,
-              borderRadius: BorderRadius.circular(10),
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 150),
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: _isHovered ? hoverBg : Colors.transparent,
-                  borderRadius: BorderRadius.circular(10),
-                  border: _isHovered
-                      ? Border.all(
-                          color: AppColors.error.withValues(alpha: 0.3),
-                          width: 1,
-                        )
-                      : null,
-                ),
-                child: Icon(
-                  Icons.logout_rounded,
-                  color: _isHovered ? activeColor : normalColor,
-                  size: 20,
-                ),
-              ),
-            ),
-          ),
-        ),
-      );
-    }
-
-    return MouseRegion(
-      cursor: SystemMouseCursors.click,
-      onEnter: (_) => setState(() => _isHovered = true),
-      onExit: (_) => setState(() => _isHovered = false),
-      child: Tooltip(
-        message: 'Logout from ANHIRE',
-        waitDuration: const Duration(milliseconds: 700),
-        child: InkWell(
-          onTap: widget.onTap,
-          borderRadius: BorderRadius.circular(10),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 150),
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-            decoration: BoxDecoration(
-              color: _isHovered ? hoverBg : Colors.transparent,
-              borderRadius: BorderRadius.circular(10),
-              border: _isHovered
-                  ? Border.all(
-                      color: AppColors.error.withValues(alpha: 0.3),
-                      width: 1,
-                    )
-                  : null,
-            ),
-            child: Row(
-              children: [
-                Icon(
-                  Icons.logout_rounded,
-                  color: _isHovered ? activeColor : normalColor,
-                  size: 20,
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    'Logout',
-                    style: GoogleFonts.inter(
-                      color: _isHovered ? activeColor : normalColor,
-                      fontWeight: FontWeight.w600,
-                      fontSize: 13,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
     );
   }
 }

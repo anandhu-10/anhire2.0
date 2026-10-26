@@ -33,15 +33,11 @@ class _AppCardState extends State<AppCard> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final defaultBg = isDark
-        ? const Color(0xFF15151E)
-        : const Color(0xFFFFFFFF);
-    final defaultBorder = isDark
-        ? const Color(0xFF292938)
-        : const Color(0xFFE5E4EF);
+    final defaultBg = isDark ? AppColors.bgDarkSurface : AppColors.bgLightCard;
+    final defaultBorder = isDark ? AppColors.borderDark : AppColors.borderLight;
     final activeBorder =
         _isHovered && (widget.onTap != null || widget.isInteractive)
-        ? AppColors.primary.withValues(alpha: 0.6)
+        ? AppColors.primary.withValues(alpha: 0.65)
         : (widget.borderColor ?? defaultBorder);
 
     final cardContent = AnimatedContainer(
@@ -56,7 +52,7 @@ class _AppCardState extends State<AppCard> {
             ? [
                 BoxShadow(
                   color: AppColors.primary.withValues(
-                    alpha: isDark ? 0.15 : 0.08,
+                    alpha: isDark ? 0.16 : 0.08,
                   ),
                   blurRadius: 14,
                   offset: const Offset(0, 4),
@@ -64,7 +60,7 @@ class _AppCardState extends State<AppCard> {
               ]
             : [
                 BoxShadow(
-                  color: Colors.black.withValues(alpha: isDark ? 0.18 : 0.03),
+                  color: Colors.black.withValues(alpha: isDark ? 0.16 : 0.025),
                   blurRadius: 6,
                   offset: const Offset(0, 2),
                 ),
@@ -92,7 +88,7 @@ class _AppCardState extends State<AppCard> {
   }
 }
 
-/// Standardized KPI Metric Card
+/// Standardized KPI Metric Card with category accents
 class AppMetricCard extends StatefulWidget {
   final String title;
   final String value;
@@ -123,10 +119,10 @@ class _AppMetricCardState extends State<AppMetricCard> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final cardBg = isDark ? const Color(0xFF15151E) : const Color(0xFFFFFFFF);
+    final cardBg = isDark ? AppColors.bgDarkSurface : AppColors.bgLightCard;
     final borderColor = _isHovered && widget.onTap != null
-        ? AppColors.primary.withValues(alpha: 0.6)
-        : (isDark ? const Color(0xFF292938) : const Color(0xFFE5E4EF));
+        ? widget.iconColor.withValues(alpha: 0.6)
+        : (isDark ? AppColors.borderDark : AppColors.borderLight);
 
     return MouseRegion(
       cursor: widget.onTap != null
@@ -147,7 +143,7 @@ class _AppMetricCardState extends State<AppMetricCard> {
             boxShadow: _isHovered && widget.onTap != null
                 ? [
                     BoxShadow(
-                      color: AppColors.primary.withValues(
+                      color: widget.iconColor.withValues(
                         alpha: isDark ? 0.16 : 0.08,
                       ),
                       blurRadius: 14,
@@ -157,7 +153,7 @@ class _AppMetricCardState extends State<AppMetricCard> {
                 : [
                     BoxShadow(
                       color: Colors.black.withValues(
-                        alpha: isDark ? 0.15 : 0.03,
+                        alpha: isDark ? 0.15 : 0.025,
                       ),
                       blurRadius: 6,
                       offset: const Offset(0, 2),
@@ -193,8 +189,8 @@ class _AppMetricCardState extends State<AppMetricCard> {
                   fontSize: 24,
                   letterSpacing: -0.5,
                   color: isDark
-                      ? const Color(0xFFF5F5FA)
-                      : const Color(0xFF191927),
+                      ? AppColors.textDarkPrimary
+                      : AppColors.textLightPrimary,
                 ),
               ),
               const SizedBox(height: 4),
@@ -204,8 +200,8 @@ class _AppMetricCardState extends State<AppMetricCard> {
                   fontWeight: FontWeight.w600,
                   fontSize: 13,
                   color: isDark
-                      ? const Color(0xFFF5F5FA)
-                      : const Color(0xFF191927),
+                      ? AppColors.textDarkPrimary
+                      : AppColors.textLightPrimary,
                 ),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
@@ -215,8 +211,8 @@ class _AppMetricCardState extends State<AppMetricCard> {
                 widget.subtitle,
                 style: GoogleFonts.inter(
                   color: isDark
-                      ? const Color(0xFFA1A1B5)
-                      : const Color(0xFF626277),
+                      ? AppColors.textDarkSecondary
+                      : AppColors.textLightSecondary,
                   fontSize: 12,
                 ),
                 maxLines: 1,
@@ -269,7 +265,9 @@ class AppBadge extends StatelessWidget {
         baseColor = AppColors.error;
         break;
       case AppBadgeVariant.neutral:
-        baseColor = isDark ? const Color(0xFFA1A1B5) : const Color(0xFF626277);
+        baseColor = isDark
+            ? AppColors.textDarkSecondary
+            : AppColors.textLightSecondary;
         break;
     }
 
@@ -278,9 +276,9 @@ class AppBadge extends StatelessWidget {
         : baseColor.withValues(alpha: isDark ? 0.18 : 0.12);
     final border = baseColor.withValues(alpha: isOutline ? 0.6 : 0.3);
     final text = isOutline && !isDark && variant == AppBadgeVariant.neutral
-        ? const Color(0xFF191927)
+        ? AppColors.textLightPrimary
         : (isDark && variant == AppBadgeVariant.primary
-              ? AppColors.accent
+              ? const Color(0xFF10B981)
               : baseColor);
 
     return Container(
@@ -342,8 +340,8 @@ class AppSectionHeader extends StatelessWidget {
                   fontWeight: FontWeight.w700,
                   letterSpacing: -0.3,
                   color: isDark
-                      ? const Color(0xFFF5F5FA)
-                      : const Color(0xFF191927),
+                      ? AppColors.textDarkPrimary
+                      : AppColors.textLightPrimary,
                 ),
               ),
               if (subtitle != null) ...[
@@ -353,8 +351,8 @@ class AppSectionHeader extends StatelessWidget {
                   style: GoogleFonts.inter(
                     fontSize: 13,
                     color: isDark
-                        ? const Color(0xFFA1A1B5)
-                        : const Color(0xFF626277),
+                        ? AppColors.textDarkSecondary
+                        : AppColors.textLightSecondary,
                   ),
                 ),
               ],
@@ -403,16 +401,16 @@ class AppEmptyState extends StatelessWidget {
               height: 60,
               decoration: BoxDecoration(
                 color: (isDark
-                    ? const Color(0xFF1B1B27)
-                    : const Color(0xFFF0EFF8)),
+                    ? AppColors.bgDarkSurfaceAlt
+                    : const Color(0xFFF1F0EA)),
                 shape: BoxShape.circle,
               ),
               child: Icon(
                 icon,
                 size: 28,
                 color: isDark
-                    ? const Color(0xFF77778D)
-                    : const Color(0xFF85859A),
+                    ? AppColors.textDarkMuted
+                    : AppColors.textLightMuted,
               ),
             ),
             const SizedBox(height: 16),
@@ -422,8 +420,8 @@ class AppEmptyState extends StatelessWidget {
                 fontSize: 15,
                 fontWeight: FontWeight.w700,
                 color: isDark
-                    ? const Color(0xFFF5F5FA)
-                    : const Color(0xFF191927),
+                    ? AppColors.textDarkPrimary
+                    : AppColors.textLightPrimary,
               ),
               textAlign: TextAlign.center,
             ),
@@ -435,8 +433,8 @@ class AppEmptyState extends StatelessWidget {
                 style: GoogleFonts.inter(
                   fontSize: 13,
                   color: isDark
-                      ? const Color(0xFFA1A1B5)
-                      : const Color(0xFF626277),
+                      ? AppColors.textDarkSecondary
+                      : AppColors.textLightSecondary,
                 ),
                 textAlign: TextAlign.center,
               ),

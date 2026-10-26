@@ -35,10 +35,7 @@ class DashboardScreen extends ConsumerWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final width = MediaQuery.of(context).size.width;
     final isCompact = width < AppBreakpoints.compactBreakpoint;
-
-    final studentName = profileState.value?.fullName.isNotEmpty == true
-        ? profileState.value!.fullName
-        : 'Student';
+    final isDesktop = width >= 860.0;
 
     final resumeScore = latestReport?.overallScore ?? 0;
 
@@ -69,7 +66,7 @@ class DashboardScreen extends ConsumerWidget {
     final interviewAvg = interviewAvgState.value ?? 0;
     final interviewCount = interviewHistoryState.value?.length ?? 0;
 
-    // Check practice activity today for Notification Banner
+    // Practice activity today
     final now = DateTime.now();
     final todaySubmissions = submissions
         .where(
@@ -90,21 +87,16 @@ class DashboardScreen extends ConsumerWidget {
     final hasPracticedToday =
         todaySubmissions.isNotEmpty || todayAptitude.isNotEmpty;
 
-    // Time of day greeting
-    String timeGreeting = 'Hello';
-    final hour = now.hour;
-    if (hour < 12) {
-      timeGreeting = 'Good morning';
-    } else if (hour < 17) {
-      timeGreeting = 'Good afternoon';
-    } else {
-      timeGreeting = 'Good evening';
-    }
+    final targetRole = roadmapState?.role.isNotEmpty == true
+        ? roadmapState!.role
+        : (profileState.value?.preferredRole.isNotEmpty == true
+              ? profileState.value!.preferredRole
+              : 'Software Engineer');
 
     return Scaffold(
       backgroundColor: context.appRootBg,
       body: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 24.0),
+        padding: const EdgeInsets.symmetric(horizontal: 22.0, vertical: 26.0),
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(
@@ -113,229 +105,33 @@ class DashboardScreen extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Top Header Greeting
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Flexible(
-                                child: Text(
-                                  '$timeGreeting, $studentName 👋',
-                                  style: GoogleFonts.inter(
-                                    fontSize: isCompact ? 22 : 26,
-                                    fontWeight: FontWeight.w800,
-                                    letterSpacing: -0.5,
-                                    color: context.appTextPrimary,
-                                  ),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                              const SizedBox(width: 10),
-                              Consumer(
-                                builder: (context, ref, _) {
-                                  final ptsObj = ref
-                                      .watch(userPointsProvider(userId))
-                                      .value;
-                                  final pts = ptsObj?.totalPoints ?? 0;
-                                  final tier = MedalTier.fromPoints(pts);
-                                  return Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      MedalBadgeWidget(
-                                        tier: tier,
-                                        isChip: true,
-                                      ),
-                                      const SizedBox(width: 6),
-                                      Container(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 8,
-                                          vertical: 3,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: AppColors.primary.withValues(
-                                            alpha: isDark ? 0.2 : 0.1,
-                                          ),
-                                          borderRadius: BorderRadius.circular(
-                                            12,
-                                          ),
-                                          border: Border.all(
-                                            color: AppColors.primary.withValues(
-                                              alpha: 0.3,
-                                            ),
-                                          ),
-                                        ),
-                                        child: Text(
-                                          '$pts pts',
-                                          style: GoogleFonts.inter(
-                                            fontWeight: FontWeight.w700,
-                                            fontSize: 12,
-                                            color: isDark
-                                                ? AppColors.accent
-                                                : AppColors.primary,
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  );
-                                },
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            'Here is your placement readiness and preparation overview',
-                            style: GoogleFonts.inter(
-                              fontSize: 13,
-                              color: context.appTextSecondary,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 8,
-                      ),
-                      decoration: BoxDecoration(
-                        color: isDark
-                            ? const Color(0xFF1B1B27)
-                            : const Color(0xFFF0EFF8),
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(
-                          color: isDark
-                              ? const Color(0xFF292938)
-                              : const Color(0xFFE5E4EF),
-                        ),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            Icons.calendar_today_outlined,
-                            size: 13,
-                            color: isDark
-                                ? AppColors.accent
-                                : AppColors.primary,
-                          ),
-                          const SizedBox(width: 6),
-                          Text(
-                            '${_getMonthName(now.month)} ${now.day}, ${now.year}',
-                            style: GoogleFonts.inter(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                              color: isDark
-                                  ? AppColors.accent
-                                  : AppColors.primary,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
+                // =============================================================
+                // 1. DASHBOARD HERO SECTION (NO time greeting, NO user name)
+                // =============================================================
+                _buildHeroSection(
+                  context,
+                  ref: ref,
+                  userId: userId,
+                  isDark: isDark,
+                  isCompact: isCompact,
+                  now: now,
                 ),
                 const SizedBox(height: 20),
 
-                // In-App Daily Streak Reminder Banner (if not practiced today)
+                // Streak Banner (if user hasn't practiced today)
                 if (!hasPracticedToday) ...[
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(14.0),
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: [
-                          AppColors.warning.withValues(
-                            alpha: isDark ? 0.15 : 0.10,
-                          ),
-                          AppColors.warning.withValues(
-                            alpha: isDark ? 0.08 : 0.04,
-                          ),
-                        ],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                      ),
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(
-                        color: AppColors.warning.withValues(alpha: 0.35),
-                        width: 1,
-                      ),
-                    ),
-                    child: Row(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.all(8),
-                          decoration: BoxDecoration(
-                            color: AppColors.warning.withValues(alpha: 0.2),
-                            shape: BoxShape.circle,
-                          ),
-                          child: const Icon(
-                            Icons.local_fire_department_rounded,
-                            color: AppColors.warning,
-                            size: 20,
-                          ),
-                        ),
-                        const SizedBox(width: 14),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                "Keep your preparation streak alive! 🔥",
-                                style: GoogleFonts.inter(
-                                  fontWeight: FontWeight.w700,
-                                  fontSize: 13,
-                                  color: isDark
-                                      ? const Color(0xFFF5F5FA)
-                                      : const Color(0xFF191927),
-                                ),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                "You haven't practiced today. Spend 10 minutes solving a challenge or quiz.",
-                                style: GoogleFonts.inter(
-                                  fontSize: 12,
-                                  color: context.appTextSecondary,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        ElevatedButton(
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: AppColors.warning,
-                            foregroundColor: Colors.white,
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 14,
-                              vertical: 8,
-                            ),
-                            visualDensity: VisualDensity.compact,
-                            textStyle: GoogleFonts.inter(
-                              fontWeight: FontWeight.w700,
-                              fontSize: 12,
-                            ),
-                          ),
-                          onPressed: () => context.go('/coding-problems'),
-                          child: const Text('Practice Now'),
-                        ),
-                      ],
-                    ),
-                  ),
+                  _buildStreakReminderBanner(context, isDark: isDark),
                   const SizedBox(height: 20),
                 ],
 
-                // 4 KPI Summary Cards Grid
+                // =============================================================
+                // 2. DASHBOARD METRIC CARDS (4 PRIMARY CARDS)
+                // =============================================================
                 ResponsiveGrid(
-                  minItemWidth: 200.0,
+                  minItemWidth: 220.0,
                   spacing: 14.0,
                   children: [
+                    // 1. Resume Score (Green)
                     AppMetricCard(
                       title: 'Resume Score',
                       value: resumeScore > 0
@@ -345,35 +141,39 @@ class DashboardScreen extends ConsumerWidget {
                           ? 'Evaluated by AI'
                           : 'Upload PDF in Profile',
                       icon: Icons.description_outlined,
-                      iconColor: AppColors.primary,
+                      iconColor: AppColors.resume,
                       trailingBadge: resumeScore > 0
                           ? SizedBox(
-                              width: 28,
-                              height: 28,
+                              width: 30,
+                              height: 30,
                               child: CircularProgressIndicator(
                                 value: resumeScore / 100,
-                                strokeWidth: 3,
-                                color: AppColors.primary,
+                                strokeWidth: 3.2,
+                                color: AppColors.resume,
                                 backgroundColor: isDark
-                                    ? const Color(0xFF1B1B27)
-                                    : const Color(0xFFEDE9FE),
+                                    ? AppColors.bgDarkSurfaceAlt
+                                    : AppColors.softGreen,
                               ),
                             )
                           : null,
                       onTap: () => context.go('/resume-report'),
                     ),
+
+                    // 2. Problems Solved (Orange)
                     AppMetricCard(
                       title: 'Problems Solved',
                       value: '$solvedCount/$totalProblems',
                       subtitle: '$codingPercent% of challenges',
                       icon: Icons.terminal_rounded,
-                      iconColor: AppColors.success,
+                      iconColor: AppColors.coding,
                       trailingBadge: AppBadge(
                         label: '$codingPercent%',
-                        variant: AppBadgeVariant.success,
+                        variant: AppBadgeVariant.warning,
                       ),
                       onTap: () => context.go('/coding-problems'),
                     ),
+
+                    // 3. Aptitude Accuracy (Blue)
                     AppMetricCard(
                       title: 'Aptitude Accuracy',
                       value: aptitudeResults.isNotEmpty
@@ -383,7 +183,7 @@ class DashboardScreen extends ConsumerWidget {
                           ? '${latestAptitude.correctAnswers}/${latestAptitude.totalQuestions} correct'
                           : 'Take a PYQ quiz',
                       icon: Icons.psychology_outlined,
-                      iconColor: AppColors.secondary,
+                      iconColor: AppColors.aptitude,
                       trailingBadge: aptitudeResults.isNotEmpty
                           ? AppBadge(
                               label: 'PYQs',
@@ -392,6 +192,8 @@ class DashboardScreen extends ConsumerWidget {
                           : null,
                       onTap: () => context.go('/aptitude'),
                     ),
+
+                    // 4. Interview Readiness (Purple)
                     AppMetricCard(
                       title: 'Interview Readiness',
                       value: interviewAvg > 0
@@ -401,418 +203,124 @@ class DashboardScreen extends ConsumerWidget {
                           ? '$interviewCount sessions completed'
                           : 'Start mock interview',
                       icon: Icons.video_call_outlined,
-                      iconColor: AppColors.warning,
+                      iconColor: AppColors.interviews,
                       trailingBadge: interviewCount > 0
                           ? AppBadge(
                               label: '$interviewCount done',
-                              variant: AppBadgeVariant.warning,
+                              variant: AppBadgeVariant.primary,
                             )
                           : null,
                       onTap: () => context.go('/mock-interview'),
                     ),
                   ],
                 ),
-                const SizedBox(height: 22),
-
-                // Roadmap CTA Banner
-                MouseRegion(
-                  cursor: SystemMouseCursors.click,
-                  child: GestureDetector(
-                    onTap: () => context.go('/roadmap'),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 22.0,
-                        vertical: 20.0,
-                      ),
-                      decoration: BoxDecoration(
-                        gradient: const LinearGradient(
-                          colors: [Color(0xFF7C3AED), Color(0xFF4F46E5)],
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                        ),
-                        borderRadius: BorderRadius.circular(16),
-                        boxShadow: [
-                          BoxShadow(
-                            color: const Color(
-                              0xFF7C3AED,
-                            ).withValues(alpha: 0.35),
-                            blurRadius: 16,
-                            offset: const Offset(0, 4),
-                          ),
-                        ],
-                      ),
-                      child: Row(
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.all(12),
-                            decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.18),
-                              shape: BoxShape.circle,
-                            ),
-                            child: const Icon(
-                              Icons.alt_route_rounded,
-                              color: Colors.white,
-                              size: 26,
-                            ),
-                          ),
-                          const SizedBox(width: 16),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  roadmapState != null
-                                      ? 'Personalized Learning Roadmap'
-                                      : 'Generate Your AI Learning Roadmap',
-                                  style: GoogleFonts.inter(
-                                    fontWeight: FontWeight.w700,
-                                    fontSize: 15,
-                                    color: Colors.white,
-                                  ),
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  roadmapState != null
-                                      ? 'Target: ${roadmapState.role} — ${(roadmapState.overallProgress * 100).round()}% Completed'
-                                      : 'Get a 4-8 week structured study plan tailored to your profile & test scores',
-                                  style: GoogleFonts.inter(
-                                    fontSize: 12,
-                                    color: Colors.white.withValues(alpha: 0.88),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Container(
-                            padding: const EdgeInsets.all(8),
-                            decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.2),
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: const Icon(
-                              Icons.arrow_forward_rounded,
-                              color: Colors.white,
-                              size: 16,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
                 const SizedBox(height: 24),
 
-                // Performance Chart Card
-                AppCard(
-                  child: Column(
+                // =============================================================
+                // 3. PREPARATION PERFORMANCE CHART & TODAY'S PLAN
+                // =============================================================
+                if (isDesktop) ...[
+                  Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Preparation Performance Curves',
-                                style: GoogleFonts.inter(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w700,
-                                  letterSpacing: -0.3,
-                                  color: context.appTextPrimary,
-                                ),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                'Multi-dimensional readiness breakdown',
-                                style: GoogleFonts.inter(
-                                  fontSize: 12,
-                                  color: context.appTextSecondary,
-                                ),
-                              ),
-                            ],
-                          ),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 4,
-                            ),
-                            decoration: BoxDecoration(
-                              color: AppColors.primary.withValues(
-                                alpha: isDark ? 0.2 : 0.1,
-                              ),
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(
-                                color: AppColors.primary.withValues(alpha: 0.3),
-                              ),
-                            ),
-                            child: Text(
-                              'Real-time Metrics',
-                              style: GoogleFonts.inter(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w600,
-                                color: isDark
-                                    ? AppColors.accent
-                                    : AppColors.primary,
-                              ),
-                            ),
-                          ),
-                        ],
+                      // Performance Chart (Expanded left)
+                      Expanded(
+                        flex: 6,
+                        child: _buildPerformanceChartCard(
+                          context,
+                          isDark: isDark,
+                          resumeScore: resumeScore,
+                          codingPercent: codingPercent,
+                          aptitudeAccuracy: aptitudeAccuracy,
+                          interviewAvg: interviewAvg,
+                        ),
                       ),
-                      const SizedBox(height: 24),
-                      SizedBox(
-                        height: 220,
-                        child: LineChart(
-                          LineChartData(
-                            minX: 0,
-                            maxX: 3,
-                            minY: 0,
-                            maxY: 100,
-                            gridData: FlGridData(
-                              show: true,
-                              drawVerticalLine: false,
-                              horizontalInterval: 25,
-                              getDrawingHorizontalLine: (value) => FlLine(
-                                color: isDark
-                                    ? const Color(0xFF292938)
-                                    : const Color(0xFFE5E4EF),
-                                strokeWidth: 1,
-                              ),
-                            ),
-                            titlesData: FlTitlesData(
-                              bottomTitles: AxisTitles(
-                                sideTitles: SideTitles(
-                                  showTitles: true,
-                                  interval: 1,
-                                  getTitlesWidget: (val, meta) {
-                                    const categories = [
-                                      'Resume',
-                                      'Coding',
-                                      'Aptitude',
-                                      'Interview',
-                                    ];
-                                    int idx = val.toInt();
-                                    if (idx >= 0 &&
-                                        idx < categories.length &&
-                                        val == idx.toDouble()) {
-                                      return Padding(
-                                        padding: const EdgeInsets.only(
-                                          top: 8.0,
-                                        ),
-                                        child: Text(
-                                          categories[idx],
-                                          style: GoogleFonts.inter(
-                                            fontSize: 12,
-                                            fontWeight: FontWeight.w600,
-                                            color: context.appTextSecondary,
-                                          ),
-                                        ),
-                                      );
-                                    }
-                                    return const SizedBox.shrink();
-                                  },
-                                ),
-                              ),
-                              leftTitles: AxisTitles(
-                                sideTitles: SideTitles(
-                                  showTitles: true,
-                                  interval: 25,
-                                  reservedSize: 32,
-                                  getTitlesWidget: (val, meta) {
-                                    return Text(
-                                      '${val.toInt()}%',
-                                      style: GoogleFonts.inter(
-                                        fontSize: 10,
-                                        color: context.appTextMuted,
-                                      ),
-                                    );
-                                  },
-                                ),
-                              ),
-                              topTitles: const AxisTitles(
-                                sideTitles: SideTitles(showTitles: false),
-                              ),
-                              rightTitles: const AxisTitles(
-                                sideTitles: SideTitles(showTitles: false),
-                              ),
-                            ),
-                            borderData: FlBorderData(show: false),
-                            lineBarsData: [
-                              LineChartBarData(
-                                spots: [
-                                  FlSpot(0, resumeScore.toDouble()),
-                                  FlSpot(
-                                    1,
-                                    ((solvedCount /
-                                                (totalProblems > 0
-                                                    ? totalProblems
-                                                    : 1)) *
-                                            100)
-                                        .toDouble(),
-                                  ),
-                                  FlSpot(2, aptitudeAccuracy.toDouble()),
-                                  FlSpot(3, interviewAvg.toDouble()),
-                                ],
-                                isCurved: true,
-                                curveSmoothness: 0.35,
-                                color: AppColors.primary,
-                                barWidth: 3.5,
-                                isStrokeCapRound: true,
-                                dotData: FlDotData(
-                                  show: true,
-                                  getDotPainter:
-                                      (spot, percent, barData, index) {
-                                        return FlDotCirclePainter(
-                                          radius: 4.5,
-                                          color: Colors.white,
-                                          strokeWidth: 2.5,
-                                          strokeColor: AppColors.primary,
-                                        );
-                                      },
-                                ),
-                                belowBarData: BarAreaData(
-                                  show: true,
-                                  gradient: LinearGradient(
-                                    colors: [
-                                      AppColors.primary.withValues(
-                                        alpha: isDark ? 0.35 : 0.20,
-                                      ),
-                                      AppColors.primary.withValues(alpha: 0.0),
-                                    ],
-                                    begin: Alignment.topCenter,
-                                    end: Alignment.bottomCenter,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
+                      const SizedBox(width: 16),
+                      // Today's Preparation Plan (Right column)
+                      Expanded(
+                        flex: 4,
+                        child: _buildTodaysPlanCard(
+                          context,
+                          isDark: isDark,
+                          hasCodingToday: todaySubmissions.isNotEmpty,
+                          hasAptitudeToday: todayAptitude.isNotEmpty,
+                          hasInterviewToday:
+                              interviewHistoryState.value?.any(
+                                (i) =>
+                                    i.completedAt != null &&
+                                    i.completedAt!.year == now.year &&
+                                    i.completedAt!.month == now.month &&
+                                    i.completedAt!.day == now.day,
+                              ) ??
+                              false,
                         ),
                       ),
                     ],
                   ),
+                ] else ...[
+                  _buildPerformanceChartCard(
+                    context,
+                    isDark: isDark,
+                    resumeScore: resumeScore,
+                    codingPercent: codingPercent,
+                    aptitudeAccuracy: aptitudeAccuracy,
+                    interviewAvg: interviewAvg,
+                  ),
+                  const SizedBox(height: 16),
+                  _buildTodaysPlanCard(
+                    context,
+                    isDark: isDark,
+                    hasCodingToday: todaySubmissions.isNotEmpty,
+                    hasAptitudeToday: todayAptitude.isNotEmpty,
+                    hasInterviewToday:
+                        interviewHistoryState.value?.any(
+                          (i) =>
+                              i.completedAt != null &&
+                              i.completedAt!.year == now.year &&
+                              i.completedAt!.month == now.month &&
+                              i.completedAt!.day == now.day,
+                        ) ??
+                        false,
+                  ),
+                ],
+                const SizedBox(height: 24),
+
+                // =============================================================
+                // 4. PERSONALIZED LEARNING ROADMAP HORIZONTAL PROGRESSION
+                // =============================================================
+                _buildHorizontalRoadmapCard(
+                  context,
+                  isDark: isDark,
+                  isCompact: isCompact,
+                  targetRole: targetRole,
+                  overallProgress:
+                      roadmapState?.overallProgress ??
+                      ((solvedCount > 0 ? 0.35 : 0.15)),
+                  solvedCount: solvedCount,
+                  aptitudeCount: aptitudeResults.length,
+                  interviewCount: interviewCount,
                 ),
                 const SizedBox(height: 24),
 
-                // Quick Actions Section
+                // =============================================================
+                // 5. QUICK ACTIONS
+                // =============================================================
                 AppSectionHeader(
                   title: 'Quick Actions',
                   subtitle:
                       'Jump directly into your target placement preparation modules',
                 ),
                 const SizedBox(height: 14),
-                if (isCompact) ...[
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      ElevatedButton.icon(
-                        style: ElevatedButton.styleFrom(
-                          minimumSize: const Size.fromHeight(
-                            AppBreakpoints.minTouchTarget,
-                          ),
-                        ),
-                        onPressed: () => context.go('/coding-problems'),
-                        icon: const Icon(Icons.terminal_rounded, size: 18),
-                        label: const Text('Practice Coding'),
-                      ),
-                      const SizedBox(height: 10),
-                      OutlinedButton.icon(
-                        style: OutlinedButton.styleFrom(
-                          minimumSize: const Size.fromHeight(
-                            AppBreakpoints.minTouchTarget,
-                          ),
-                        ),
-                        onPressed: () => context.go('/aptitude'),
-                        icon: const Icon(Icons.psychology_outlined, size: 18),
-                        label: const Text('Aptitude Test'),
-                      ),
-                      const SizedBox(height: 10),
-                      OutlinedButton.icon(
-                        style: OutlinedButton.styleFrom(
-                          minimumSize: const Size.fromHeight(
-                            AppBreakpoints.minTouchTarget,
-                          ),
-                        ),
-                        onPressed: () => context.go('/mock-interview'),
-                        icon: const Icon(Icons.video_call_outlined, size: 18),
-                        label: const Text('Mock Interview'),
-                      ),
-                      const SizedBox(height: 10),
-                      OutlinedButton.icon(
-                        style: OutlinedButton.styleFrom(
-                          minimumSize: const Size.fromHeight(
-                            AppBreakpoints.minTouchTarget,
-                          ),
-                        ),
-                        onPressed: () => context.go('/leaderboard'),
-                        icon: const Icon(Icons.emoji_events_outlined, size: 18),
-                        label: const Text('Leaderboard'),
-                      ),
-                    ],
-                  ),
-                ] else ...[
-                  Row(
-                    children: [
-                      Expanded(
-                        child: ElevatedButton.icon(
-                          style: ElevatedButton.styleFrom(
-                            minimumSize: const Size.fromHeight(
-                              AppBreakpoints.minTouchTarget,
-                            ),
-                          ),
-                          onPressed: () => context.go('/coding-problems'),
-                          icon: const Icon(Icons.terminal_rounded, size: 18),
-                          label: const Text('Practice Coding'),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          style: OutlinedButton.styleFrom(
-                            minimumSize: const Size.fromHeight(
-                              AppBreakpoints.minTouchTarget,
-                            ),
-                          ),
-                          onPressed: () => context.go('/aptitude'),
-                          icon: const Icon(Icons.psychology_outlined, size: 18),
-                          label: const Text('Aptitude Test'),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          style: OutlinedButton.styleFrom(
-                            minimumSize: const Size.fromHeight(
-                              AppBreakpoints.minTouchTarget,
-                            ),
-                          ),
-                          onPressed: () => context.go('/mock-interview'),
-                          icon: const Icon(Icons.video_call_outlined, size: 18),
-                          label: const Text('Mock Interview'),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          style: OutlinedButton.styleFrom(
-                            minimumSize: const Size.fromHeight(
-                              AppBreakpoints.minTouchTarget,
-                            ),
-                          ),
-                          onPressed: () => context.go('/leaderboard'),
-                          icon: const Icon(
-                            Icons.emoji_events_outlined,
-                            size: 18,
-                          ),
-                          label: const Text('Leaderboard'),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
+                _buildQuickActions(
+                  context,
+                  isCompact: isCompact,
+                  isDark: isDark,
+                ),
                 const SizedBox(height: 26),
 
-                // Recent Activity Timeline
+                // =============================================================
+                // 6. RECENT ACTIVITY
+                // =============================================================
                 AppSectionHeader(
                   title: 'Recent Activity',
                   subtitle:
@@ -830,9 +338,7 @@ class DashboardScreen extends ConsumerWidget {
                           _buildActivityItem(
                             context,
                             icon: Icons.terminal_rounded,
-                            iconColor: submissions.first.passed
-                                ? AppColors.success
-                                : AppColors.warning,
+                            iconColor: AppColors.coding,
                             title:
                                 'Coding: ${submissions.first.language.toUpperCase()} Submission',
                             subtitle:
@@ -851,7 +357,7 @@ class DashboardScreen extends ConsumerWidget {
                           _buildActivityItem(
                             context,
                             icon: Icons.psychology_outlined,
-                            iconColor: AppColors.secondary,
+                            iconColor: AppColors.aptitude,
                             title: 'Completed Aptitude Test Session',
                             subtitle:
                                 '${aptitudeResults.first.correctAnswers}/${aptitudeResults.first.totalQuestions} correct (${aptitudeResults.first.accuracy.round()}%)',
@@ -870,14 +376,14 @@ class DashboardScreen extends ConsumerWidget {
                           _buildActivityItem(
                             context,
                             icon: Icons.video_call_outlined,
-                            iconColor: AppColors.warning,
+                            iconColor: AppColors.interviews,
                             title: 'Completed AI Mock Interview Session',
                             subtitle:
                                 'Overall Readiness Score: ${interviewHistoryState.value!.first.overallScore}/100',
                             statusBadge: AppBadge(
                               label:
                                   '${interviewHistoryState.value!.first.overallScore}/100',
-                              variant: AppBadgeVariant.warning,
+                              variant: AppBadgeVariant.primary,
                             ),
                           ),
                         ],
@@ -903,6 +409,1156 @@ class DashboardScreen extends ConsumerWidget {
     );
   }
 
+  // ===========================================================================
+  // 1. HERO SECTION
+  // ===========================================================================
+  Widget _buildHeroSection(
+    BuildContext context, {
+    required WidgetRef ref,
+    required String userId,
+    required bool isDark,
+    required bool isCompact,
+    required DateTime now,
+  }) {
+    final heroBg = isDark ? AppColors.bgDarkSurface : AppColors.bgLightCard;
+    final borderColor = isDark ? AppColors.borderDark : AppColors.borderLight;
+
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.symmetric(
+        horizontal: isCompact ? 20.0 : 28.0,
+        vertical: isCompact ? 22.0 : 26.0,
+      ),
+      decoration: BoxDecoration(
+        color: heroBg,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: borderColor, width: 1),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: isDark ? 0.16 : 0.025),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Top Row: Date Pill & Gamification Badge
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              // Date Pill
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 6,
+                ),
+                decoration: BoxDecoration(
+                  color: isDark
+                      ? AppColors.bgDarkSurfaceAlt
+                      : AppColors.softGreen,
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(
+                    color: isDark
+                        ? AppColors.borderDark
+                        : AppColors.primary.withValues(alpha: 0.25),
+                  ),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.calendar_today_outlined,
+                      size: 13,
+                      color: isDark
+                          ? const Color(0xFF10B981)
+                          : AppColors.primary,
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      '${_getMonthName(now.month)} ${now.day}, ${now.year}',
+                      style: GoogleFonts.inter(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: isDark
+                            ? const Color(0xFF10B981)
+                            : AppColors.primary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+              // Gamification Tier & Points
+              Consumer(
+                builder: (context, ref, _) {
+                  final ptsObj = ref.watch(userPointsProvider(userId)).value;
+                  final pts = ptsObj?.totalPoints ?? 0;
+                  final tier = MedalTier.fromPoints(pts);
+                  return Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      MedalBadgeWidget(tier: tier, isChip: true),
+                      const SizedBox(width: 6),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: isDark
+                              ? AppColors.bgDarkSurfaceAlt
+                              : const Color(0xFFF4F3ED),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: isDark
+                                ? AppColors.borderDark
+                                : AppColors.borderLight,
+                          ),
+                        ),
+                        child: Text(
+                          '$pts pts',
+                          style: GoogleFonts.inter(
+                            fontWeight: FontWeight.w700,
+                            fontSize: 12,
+                            color: isDark
+                                ? const Color(0xFF10B981)
+                                : AppColors.primary,
+                          ),
+                        ),
+                      ),
+                    ],
+                  );
+                },
+              ),
+            ],
+          ),
+          const SizedBox(height: 18),
+
+          // Heading: "Your Placement Journey" (Exact prompt specification)
+          Text(
+            'Your Placement Journey',
+            style: GoogleFonts.inter(
+              fontSize: isCompact ? 24 : 28,
+              fontWeight: FontWeight.w800,
+              letterSpacing: -0.6,
+              color: isDark
+                  ? AppColors.textDarkPrimary
+                  : AppColors.textLightPrimary,
+            ),
+          ),
+          const SizedBox(height: 6),
+
+          // Subtitle (Exact prompt specification)
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 680),
+            child: Text(
+              'Track your progress, sharpen your skills, and prepare for your dream career.',
+              style: GoogleFonts.inter(
+                fontSize: 14,
+                height: 1.45,
+                color: isDark
+                    ? AppColors.textDarkSecondary
+                    : AppColors.textLightSecondary,
+              ),
+            ),
+          ),
+          const SizedBox(height: 22),
+
+          // Primary Actions: "Continue Practice" & "View Roadmap"
+          Wrap(
+            spacing: 12,
+            runSpacing: 10,
+            children: [
+              ElevatedButton.icon(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.primary,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 22,
+                    vertical: 12,
+                  ),
+                  elevation: 0,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
+                onPressed: () => context.go('/coding-problems'),
+                icon: const Icon(Icons.play_arrow_rounded, size: 18),
+                label: Text(
+                  'Continue Practice',
+                  style: GoogleFonts.inter(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 13,
+                  ),
+                ),
+              ),
+              OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: isDark
+                      ? const Color(0xFF10B981)
+                      : AppColors.primary,
+                  side: BorderSide(
+                    color: isDark
+                        ? const Color(0xFF10B981).withValues(alpha: 0.5)
+                        : AppColors.primary.withValues(alpha: 0.4),
+                    width: 1.2,
+                  ),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 20,
+                    vertical: 12,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
+                onPressed: () => context.go('/roadmap'),
+                icon: const Icon(Icons.alt_route_rounded, size: 18),
+                label: Text(
+                  'View Roadmap',
+                  style: GoogleFonts.inter(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 13,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ===========================================================================
+  // STREAK REMINDER BANNER
+  // ===========================================================================
+  Widget _buildStreakReminderBanner(
+    BuildContext context, {
+    required bool isDark,
+  }) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(14.0),
+      decoration: BoxDecoration(
+        color: isDark
+            ? AppColors.coding.withValues(alpha: 0.12)
+            : const Color(0xFFFFF7ED),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: AppColors.coding.withValues(alpha: 0.35),
+          width: 1,
+        ),
+      ),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: AppColors.coding.withValues(alpha: 0.18),
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(
+              Icons.local_fire_department_rounded,
+              color: AppColors.coding,
+              size: 20,
+            ),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  "Keep your preparation streak alive! 🔥",
+                  style: GoogleFonts.inter(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 13,
+                    color: isDark
+                        ? AppColors.textDarkPrimary
+                        : AppColors.textLightPrimary,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  "You haven't practiced today. Spend 10 minutes solving a problem or PYQ quiz.",
+                  style: GoogleFonts.inter(
+                    fontSize: 12,
+                    color: isDark
+                        ? AppColors.textDarkSecondary
+                        : AppColors.textLightSecondary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.coding,
+              foregroundColor: Colors.white,
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+              visualDensity: VisualDensity.compact,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(8),
+              ),
+              textStyle: GoogleFonts.inter(
+                fontWeight: FontWeight.w700,
+                fontSize: 12,
+              ),
+            ),
+            onPressed: () => context.go('/coding-problems'),
+            child: const Text('Practice Now'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ===========================================================================
+  // 2. PREPARATION PERFORMANCE CHART
+  // ===========================================================================
+  Widget _buildPerformanceChartCard(
+    BuildContext context, {
+    required bool isDark,
+    required int resumeScore,
+    required int codingPercent,
+    required int aptitudeAccuracy,
+    required int interviewAvg,
+  }) {
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Preparation Performance',
+                    style: GoogleFonts.inter(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -0.3,
+                      color: isDark
+                          ? AppColors.textDarkPrimary
+                          : AppColors.textLightPrimary,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    'Multi-dimensional readiness breakdown across preparation tracks',
+                    style: GoogleFonts.inter(
+                      fontSize: 12,
+                      color: isDark
+                          ? AppColors.textDarkSecondary
+                          : AppColors.textLightSecondary,
+                    ),
+                  ),
+                ],
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
+                decoration: BoxDecoration(
+                  color: isDark
+                      ? AppColors.primary.withValues(alpha: 0.2)
+                      : AppColors.softGreen,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: AppColors.primary.withValues(alpha: 0.3),
+                  ),
+                ),
+                child: Text(
+                  'Active Metrics',
+                  style: GoogleFonts.inter(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    color: isDark ? const Color(0xFF10B981) : AppColors.primary,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 20),
+
+          // Chart Legends with category colors
+          Wrap(
+            spacing: 16,
+            runSpacing: 8,
+            children: [
+              _buildChartLegend(
+                label: 'Resume',
+                color: AppColors.resume,
+                value: '$resumeScore%',
+              ),
+              _buildChartLegend(
+                label: 'Coding',
+                color: AppColors.coding,
+                value: '$codingPercent%',
+              ),
+              _buildChartLegend(
+                label: 'Aptitude',
+                color: AppColors.aptitude,
+                value: '$aptitudeAccuracy%',
+              ),
+              _buildChartLegend(
+                label: 'Interviews',
+                color: AppColors.interviews,
+                value: '$interviewAvg%',
+              ),
+            ],
+          ),
+          const SizedBox(height: 20),
+
+          // fl_chart Line Chart
+          SizedBox(
+            height: 200,
+            child: LineChart(
+              LineChartData(
+                minX: 0,
+                maxX: 3,
+                minY: 0,
+                maxY: 100,
+                gridData: FlGridData(
+                  show: true,
+                  drawVerticalLine: false,
+                  horizontalInterval: 25,
+                  getDrawingHorizontalLine: (value) => FlLine(
+                    color: isDark
+                        ? AppColors.borderDark
+                        : AppColors.borderLight,
+                    strokeWidth: 1,
+                  ),
+                ),
+                titlesData: FlTitlesData(
+                  bottomTitles: AxisTitles(
+                    sideTitles: SideTitles(
+                      showTitles: true,
+                      interval: 1,
+                      getTitlesWidget: (val, meta) {
+                        const categories = [
+                          'Resume',
+                          'Coding',
+                          'Aptitude',
+                          'Interview',
+                        ];
+                        int idx = val.toInt();
+                        if (idx >= 0 &&
+                            idx < categories.length &&
+                            val == idx.toDouble()) {
+                          return Padding(
+                            padding: const EdgeInsets.only(top: 8.0),
+                            child: Text(
+                              categories[idx],
+                              style: GoogleFonts.inter(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: isDark
+                                    ? AppColors.textDarkSecondary
+                                    : AppColors.textLightSecondary,
+                              ),
+                            ),
+                          );
+                        }
+                        return const SizedBox.shrink();
+                      },
+                    ),
+                  ),
+                  leftTitles: AxisTitles(
+                    sideTitles: SideTitles(
+                      showTitles: true,
+                      interval: 25,
+                      reservedSize: 32,
+                      getTitlesWidget: (val, meta) {
+                        return Text(
+                          '${val.toInt()}%',
+                          style: GoogleFonts.inter(
+                            fontSize: 10,
+                            color: isDark
+                                ? AppColors.textDarkMuted
+                                : AppColors.textLightMuted,
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                  topTitles: const AxisTitles(
+                    sideTitles: SideTitles(showTitles: false),
+                  ),
+                  rightTitles: const AxisTitles(
+                    sideTitles: SideTitles(showTitles: false),
+                  ),
+                ),
+                borderData: FlBorderData(show: false),
+                lineBarsData: [
+                  LineChartBarData(
+                    spots: [
+                      FlSpot(0, resumeScore.toDouble()),
+                      FlSpot(1, codingPercent.toDouble()),
+                      FlSpot(2, aptitudeAccuracy.toDouble()),
+                      FlSpot(3, interviewAvg.toDouble()),
+                    ],
+                    isCurved: true,
+                    curveSmoothness: 0.35,
+                    color: AppColors.primary,
+                    barWidth: 3.5,
+                    isStrokeCapRound: true,
+                    dotData: FlDotData(
+                      show: true,
+                      getDotPainter: (spot, percent, barData, index) {
+                        Color dotColor = AppColors.primary;
+                        if (index == 0) dotColor = AppColors.resume;
+                        if (index == 1) dotColor = AppColors.coding;
+                        if (index == 2) dotColor = AppColors.aptitude;
+                        if (index == 3) dotColor = AppColors.interviews;
+                        return FlDotCirclePainter(
+                          radius: 5,
+                          color: Colors.white,
+                          strokeWidth: 3,
+                          strokeColor: dotColor,
+                        );
+                      },
+                    ),
+                    belowBarData: BarAreaData(
+                      show: true,
+                      gradient: LinearGradient(
+                        colors: [
+                          AppColors.primary.withValues(
+                            alpha: isDark ? 0.30 : 0.16,
+                          ),
+                          AppColors.primary.withValues(alpha: 0.0),
+                        ],
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildChartLegend({
+    required String label,
+    required Color color,
+    required String value,
+  }) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 9,
+          height: 9,
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+        ),
+        const SizedBox(width: 6),
+        Text(
+          '$label: ',
+          style: GoogleFonts.inter(
+            fontSize: 12,
+            fontWeight: FontWeight.w500,
+            color: AppColors.textLightSecondary,
+          ),
+        ),
+        Text(
+          value,
+          style: GoogleFonts.inter(
+            fontSize: 12,
+            fontWeight: FontWeight.w700,
+            color: color,
+          ),
+        ),
+      ],
+    );
+  }
+
+  // ===========================================================================
+  // 3. TODAY'S PLAN CARD
+  // ===========================================================================
+  Widget _buildTodaysPlanCard(
+    BuildContext context, {
+    required bool isDark,
+    required bool hasCodingToday,
+    required bool hasAptitudeToday,
+    required bool hasInterviewToday,
+  }) {
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                "Today's Plan",
+                style: GoogleFonts.inter(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                  color: isDark
+                      ? AppColors.textDarkPrimary
+                      : AppColors.textLightPrimary,
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: isDark
+                      ? AppColors.bgDarkSurfaceAlt
+                      : const Color(0xFFF4F3ED),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Text(
+                  'Daily Targets',
+                  style: GoogleFonts.inter(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    color: isDark
+                        ? AppColors.textDarkSecondary
+                        : AppColors.textLightSecondary,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+
+          _buildPlanItem(
+            context,
+            isCompleted: hasCodingToday,
+            title: 'Solve Coding Problem',
+            subtitle: '1 algorithm challenge',
+            categoryColor: AppColors.coding,
+            onAction: () => context.go('/coding-problems'),
+          ),
+          const SizedBox(height: 8),
+
+          _buildPlanItem(
+            context,
+            isCompleted: hasAptitudeToday,
+            title: 'Aptitude PYQ Test',
+            subtitle: '10 quantitative questions',
+            categoryColor: AppColors.aptitude,
+            onAction: () => context.go('/aptitude'),
+          ),
+          const SizedBox(height: 8),
+
+          _buildPlanItem(
+            context,
+            isCompleted: hasInterviewToday,
+            title: 'AI Mock Interview',
+            subtitle: 'Behavioral or tech questions',
+            categoryColor: AppColors.interviews,
+            onAction: () => context.go('/mock-interview'),
+          ),
+          const SizedBox(height: 8),
+
+          _buildPlanItem(
+            context,
+            isCompleted: false,
+            title: 'Review Roadmap Lesson',
+            subtitle: 'Weekly milestone focus',
+            categoryColor: AppColors.roadmap,
+            onAction: () => context.go('/roadmap'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPlanItem(
+    BuildContext context, {
+    required bool isCompleted,
+    required String title,
+    required String subtitle,
+    required Color categoryColor,
+    required VoidCallback onAction,
+  }) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      decoration: BoxDecoration(
+        color: isDark ? AppColors.bgDarkSurfaceAlt : const Color(0xFFFAF9F5),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(
+          color: isCompleted
+              ? AppColors.success.withValues(alpha: 0.35)
+              : (isDark ? AppColors.borderDark : AppColors.borderLight),
+        ),
+      ),
+      child: Row(
+        children: [
+          Icon(
+            isCompleted
+                ? Icons.check_circle_rounded
+                : Icons.radio_button_unchecked_rounded,
+            color: isCompleted ? AppColors.success : categoryColor,
+            size: 19,
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: GoogleFonts.inter(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                    color: isDark
+                        ? AppColors.textDarkPrimary
+                        : AppColors.textLightPrimary,
+                    decoration: isCompleted ? TextDecoration.lineThrough : null,
+                  ),
+                ),
+                Text(
+                  subtitle,
+                  style: GoogleFonts.inter(
+                    fontSize: 11,
+                    color: isDark
+                        ? AppColors.textDarkMuted
+                        : AppColors.textLightMuted,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          InkWell(
+            onTap: onAction,
+            borderRadius: BorderRadius.circular(6),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+              child: Icon(
+                Icons.arrow_forward_ios_rounded,
+                size: 13,
+                color: isDark
+                    ? AppColors.textDarkMuted
+                    : AppColors.textLightMuted,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ===========================================================================
+  // 4. HORIZONTAL ROADMAP PROGRESSION CARD
+  // ===========================================================================
+  Widget _buildHorizontalRoadmapCard(
+    BuildContext context, {
+    required bool isDark,
+    required bool isCompact,
+    required String targetRole,
+    required double overallProgress,
+    required int solvedCount,
+    required int aptitudeCount,
+    required int interviewCount,
+  }) {
+    final progressPercent = (overallProgress * 100).round().clamp(0, 100);
+
+    // Progression Milestones
+    final milestones = [
+      _RoadmapMilestone(
+        label: 'Learn Basics',
+        icon: Icons.school_rounded,
+        color: AppColors.coding,
+        isCompleted: solvedCount >= 3,
+        isActive: solvedCount < 3,
+      ),
+      _RoadmapMilestone(
+        label: 'Solve Problems',
+        icon: Icons.terminal_rounded,
+        color: AppColors.coding,
+        isCompleted: solvedCount >= 10,
+        isActive: solvedCount >= 3 && solvedCount < 10,
+      ),
+      _RoadmapMilestone(
+        label: 'Mock Interviews',
+        icon: Icons.video_call_rounded,
+        color: AppColors.interviews,
+        isCompleted: interviewCount >= 2,
+        isActive: solvedCount >= 10 && interviewCount < 2,
+      ),
+      _RoadmapMilestone(
+        label: 'Revise Concepts',
+        icon: Icons.psychology_rounded,
+        color: AppColors.aptitude,
+        isCompleted: aptitudeCount >= 3 && interviewCount >= 2,
+        isActive: interviewCount >= 2 && aptitudeCount < 3,
+      ),
+      _RoadmapMilestone(
+        label: 'Get Placed',
+        icon: Icons.workspace_premium_rounded,
+        color: AppColors.resume,
+        isCompleted: overallProgress >= 0.9,
+        isActive: overallProgress >= 0.7 && overallProgress < 0.9,
+      ),
+    ];
+
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Header Row
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(6),
+                          decoration: BoxDecoration(
+                            color: AppColors.roadmap.withValues(alpha: 0.16),
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: const Icon(
+                            Icons.alt_route_rounded,
+                            size: 16,
+                            color: AppColors.roadmap,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          'Personalized Learning Roadmap',
+                          style: GoogleFonts.inter(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                            color: isDark
+                                ? AppColors.textDarkPrimary
+                                : AppColors.textLightPrimary,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      'Target Role: $targetRole • $progressPercent% Completed',
+                      style: GoogleFonts.inter(
+                        fontSize: 12,
+                        color: isDark
+                            ? AppColors.textDarkSecondary
+                            : AppColors.textLightSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppColors.primary,
+                  side: BorderSide(
+                    color: AppColors.primary.withValues(alpha: 0.35),
+                  ),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
+                  visualDensity: VisualDensity.compact,
+                ),
+                onPressed: () => context.go('/roadmap'),
+                icon: const Icon(Icons.arrow_forward_rounded, size: 14),
+                label: const Text('View Full Roadmap'),
+              ),
+            ],
+          ),
+          const SizedBox(height: 18),
+
+          // Progress Bar
+          ClipRRect(
+            borderRadius: BorderRadius.circular(4),
+            child: LinearProgressIndicator(
+              value: overallProgress.clamp(0.0, 1.0),
+              minHeight: 6,
+              color: AppColors.primary,
+              backgroundColor: isDark
+                  ? AppColors.bgDarkSurfaceAlt
+                  : const Color(0xFFE2E0D8),
+            ),
+          ),
+          const SizedBox(height: 24),
+
+          // Horizontal Milestones Progression
+          if (isCompact) ...[
+            // Horizontally scrollable on mobile
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: _buildMilestoneNodes(milestones, isDark: isDark),
+              ),
+            ),
+          ] else ...[
+            // Responsive horizontal flex on desktop
+            Row(children: _buildMilestoneNodes(milestones, isDark: isDark)),
+          ],
+        ],
+      ),
+    );
+  }
+
+  List<Widget> _buildMilestoneNodes(
+    List<_RoadmapMilestone> milestones, {
+    required bool isDark,
+  }) {
+    List<Widget> list = [];
+    for (int i = 0; i < milestones.length; i++) {
+      final m = milestones[i];
+
+      list.add(
+        Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 38,
+              height: 38,
+              decoration: BoxDecoration(
+                color: m.isCompleted
+                    ? AppColors.primary
+                    : (m.isActive
+                          ? m.color.withValues(alpha: 0.2)
+                          : (isDark
+                                ? AppColors.bgDarkSurfaceAlt
+                                : const Color(0xFFF1F0EA))),
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: m.isCompleted
+                      ? AppColors.primary
+                      : (m.isActive
+                            ? m.color
+                            : (isDark
+                                  ? AppColors.borderDark
+                                  : AppColors.borderLight)),
+                  width: m.isActive ? 2 : 1,
+                ),
+              ),
+              child: Icon(
+                m.isCompleted ? Icons.check_rounded : m.icon,
+                size: 18,
+                color: m.isCompleted
+                    ? Colors.white
+                    : (m.isActive
+                          ? m.color
+                          : (isDark
+                                ? AppColors.textDarkMuted
+                                : AppColors.textLightMuted)),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              m.label,
+              style: GoogleFonts.inter(
+                fontSize: 11,
+                fontWeight: m.isActive || m.isCompleted
+                    ? FontWeight.w700
+                    : FontWeight.w500,
+                color: m.isCompleted
+                    ? (isDark
+                          ? AppColors.textDarkPrimary
+                          : AppColors.textLightPrimary)
+                    : (m.isActive
+                          ? m.color
+                          : (isDark
+                                ? AppColors.textDarkMuted
+                                : AppColors.textLightMuted)),
+              ),
+            ),
+          ],
+        ),
+      );
+
+      // Connector line
+      if (i < milestones.length - 1) {
+        list.add(
+          Expanded(
+            child: Container(
+              height: 2,
+              margin: const EdgeInsets.only(bottom: 24, left: 4, right: 4),
+              color: m.isCompleted
+                  ? AppColors.primary
+                  : (isDark ? AppColors.borderDark : const Color(0xFFE2E0D8)),
+            ),
+          ),
+        );
+      }
+    }
+    return list;
+  }
+
+  // ===========================================================================
+  // 5. QUICK ACTIONS
+  // ===========================================================================
+  Widget _buildQuickActions(
+    BuildContext context, {
+    required bool isCompact,
+    required bool isDark,
+  }) {
+    final actions = [
+      _QuickActionItem(
+        title: 'Coding Practice',
+        subtitle: 'Solve algorithms',
+        icon: Icons.terminal_rounded,
+        color: AppColors.coding,
+        onTap: () => context.go('/coding-problems'),
+      ),
+      _QuickActionItem(
+        title: 'Aptitude Test',
+        subtitle: 'Company PYQs',
+        icon: Icons.psychology_outlined,
+        color: AppColors.aptitude,
+        onTap: () => context.go('/aptitude'),
+      ),
+      _QuickActionItem(
+        title: 'Mock Interview',
+        subtitle: 'AI voice simulator',
+        icon: Icons.video_call_outlined,
+        color: AppColors.interviews,
+        onTap: () => context.go('/mock-interview'),
+      ),
+      _QuickActionItem(
+        title: 'Learning Roadmap',
+        subtitle: 'Curriculum plan',
+        icon: Icons.alt_route_rounded,
+        color: AppColors.roadmap,
+        onTap: () => context.go('/roadmap'),
+      ),
+      _QuickActionItem(
+        title: 'Leaderboard',
+        subtitle: 'Peer rankings',
+        icon: Icons.emoji_events_outlined,
+        color: const Color(0xFFF59E0B),
+        onTap: () => context.go('/leaderboard'),
+      ),
+    ];
+
+    if (isCompact) {
+      return Column(
+        children: actions.map((act) {
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 8.0),
+            child: ListTile(
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+                side: BorderSide(
+                  color: isDark ? AppColors.borderDark : AppColors.borderLight,
+                ),
+              ),
+              tileColor: isDark ? AppColors.bgDarkSurface : Colors.white,
+              leading: Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: act.color.withValues(alpha: 0.15),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Icon(act.icon, color: act.color, size: 20),
+              ),
+              title: Text(
+                act.title,
+                style: GoogleFonts.inter(
+                  fontWeight: FontWeight.w600,
+                  fontSize: 13,
+                  color: isDark
+                      ? AppColors.textDarkPrimary
+                      : AppColors.textLightPrimary,
+                ),
+              ),
+              subtitle: Text(
+                act.subtitle,
+                style: GoogleFonts.inter(
+                  fontSize: 11,
+                  color: isDark
+                      ? AppColors.textDarkSecondary
+                      : AppColors.textLightSecondary,
+                ),
+              ),
+              trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 14),
+              onTap: act.onTap,
+            ),
+          );
+        }).toList(),
+      );
+    }
+
+    return Row(
+      children: actions.map((act) {
+        return Expanded(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4.0),
+            child: InkWell(
+              onTap: act.onTap,
+              borderRadius: BorderRadius.circular(12),
+              child: Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: isDark ? AppColors.bgDarkSurface : Colors.white,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: isDark
+                        ? AppColors.borderDark
+                        : AppColors.borderLight,
+                  ),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: act.color.withValues(alpha: 0.14),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Icon(act.icon, color: act.color, size: 18),
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      act.title,
+                      style: GoogleFonts.inter(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 13,
+                        color: isDark
+                            ? AppColors.textDarkPrimary
+                            : AppColors.textLightPrimary,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      act.subtitle,
+                      style: GoogleFonts.inter(
+                        fontSize: 11,
+                        color: isDark
+                            ? AppColors.textDarkSecondary
+                            : AppColors.textLightSecondary,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+      }).toList(),
+    );
+  }
+
+  // ===========================================================================
+  // 6. ACTIVITY ITEM
+  // ===========================================================================
   Widget _buildActivityItem(
     BuildContext context, {
     required IconData icon,
@@ -934,7 +1590,9 @@ class DashboardScreen extends ConsumerWidget {
                 style: GoogleFonts.inter(
                   fontWeight: FontWeight.w600,
                   fontSize: 13,
-                  color: context.appTextPrimary,
+                  color: isDark
+                      ? AppColors.textDarkPrimary
+                      : AppColors.textLightPrimary,
                 ),
               ),
               const SizedBox(height: 2),
@@ -942,7 +1600,9 @@ class DashboardScreen extends ConsumerWidget {
                 subtitle,
                 style: GoogleFonts.inter(
                   fontSize: 12,
-                  color: context.appTextSecondary,
+                  color: isDark
+                      ? AppColors.textDarkSecondary
+                      : AppColors.textLightSecondary,
                 ),
               ),
             ],
@@ -970,4 +1630,36 @@ class DashboardScreen extends ConsumerWidget {
     ];
     return months[month - 1];
   }
+}
+
+class _RoadmapMilestone {
+  final String label;
+  final IconData icon;
+  final Color color;
+  final bool isCompleted;
+  final bool isActive;
+
+  const _RoadmapMilestone({
+    required this.label,
+    required this.icon,
+    required this.color,
+    required this.isCompleted,
+    required this.isActive,
+  });
+}
+
+class _QuickActionItem {
+  final String title;
+  final String subtitle;
+  final IconData icon;
+  final Color color;
+  final VoidCallback onTap;
+
+  const _QuickActionItem({
+    required this.title,
+    required this.subtitle,
+    required this.icon,
+    required this.color,
+    required this.onTap,
+  });
 }
