@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../core/config/admin_config.dart';
 import '../core/constants/app_colors.dart';
 import '../core/models/app_user_model.dart';
 import '../core/routing/role_route_guard.dart';
@@ -174,8 +175,27 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(path: '/login', builder: (context, state) => const LoginScreen()),
       GoRoute(
+        path: '/teacher/login',
+        builder: (context, state) =>
+            const LoginScreen(initialPortal: UserRole.teacher),
+      ),
+      GoRoute(
+        path: '/admin/login',
+        builder: (context, state) =>
+            const LoginScreen(initialPortal: UserRole.admin),
+      ),
+      GoRoute(
         path: '/signup',
         builder: (context, state) => const SignupScreen(),
+      ),
+      GoRoute(
+        path: '/register',
+        builder: (context, state) => const SignupScreen(),
+      ),
+      GoRoute(
+        path: '/teacher/register',
+        builder: (context, state) =>
+            const SignupScreen(initialRole: UserRole.teacher),
       ),
       GoRoute(
         path: '/forgot-password',
@@ -186,6 +206,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/pending-approval',
+        builder: (context, state) => const PendingApprovalScreen(),
+      ),
+      GoRoute(
+        path: '/teacher/pending-approval',
         builder: (context, state) => const PendingApprovalScreen(),
       ),
       GoRoute(
@@ -218,7 +242,8 @@ final routerProvider = Provider<GoRouter>((ref) {
           return Consumer(
             builder: (ctx, ref, _) {
               final appUser = ref.watch(appUserProvider).value;
-              if (appUser?.isAdminActive == true) {
+              if (appUser?.isAdminActive == true &&
+                  AdminConfig.isAdminUid(appUser?.uid)) {
                 final reqs =
                     ref.watch(adminTeacherRequestsProvider).value ?? [];
                 final pendingCount = reqs
@@ -255,6 +280,10 @@ final routerProvider = Provider<GoRouter>((ref) {
         routes: [
           GoRoute(
             path: '/dashboard',
+            builder: (context, state) => const DashboardScreen(),
+          ),
+          GoRoute(
+            path: '/student/dashboard',
             builder: (context, state) => const DashboardScreen(),
           ),
           GoRoute(

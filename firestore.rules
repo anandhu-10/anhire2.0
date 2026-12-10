@@ -3,10 +3,18 @@ service cloud.firestore {
   match /databases/{database}/documents {
 
     // -------------------------------------------------------------------------
-    // TRUSTED ROLE & STATUS HELPERS
+    // FIXED ADMIN UID & ROLE HELPERS (100% Firebase Spark Plan)
     // -------------------------------------------------------------------------
+    function adminUid() {
+      return 'C0CDWmFo6PVJNjJCJjLeD93Uq273';
+    }
+
     function isSignedIn() {
       return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && request.auth.uid == adminUid();
     }
 
     function userExists() {
@@ -16,12 +24,6 @@ service cloud.firestore {
 
     function userData() {
       return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
-    }
-
-    function isAdmin() {
-      return userExists() &&
-        userData().role == 'admin' &&
-        userData().status == 'active';
     }
 
     function isApprovedTeacher() {
@@ -56,22 +58,30 @@ service cloud.firestore {
     // USERS
     // -------------------------------------------------------------------------
     match /users/{userId} {
-      // Owners read their own doc; Admins read all; Approved teachers read students only.
+      // Owners read their own doc; Admin reads all; Approved teachers read students only.
       allow read: if isOwner(userId) ||
         isAdmin() ||
         (isApprovedTeacher() && resource.data.role == 'student');
 
       // Self-registration: ONLY 'student' (active) or 'teacher' (pending).
-      // Never allow creating 'admin' or self-approving a teacher.
-      allow create: if isOwner(userId) &&
-        request.resource.data.uid == userId &&
-        (
-          (request.resource.data.role == 'student' && request.resource.data.status == 'active') ||
-          (request.resource.data.role == 'teacher' && request.resource.data.status == 'pending')
+      // Only the preconfigured Admin UID may bootstrap its own admin record.
+      allow create: if (
+          isOwner(userId) &&
+          request.resource.data.uid == userId &&
+          (
+            (request.resource.data.role == 'student' && request.resource.data.status == 'active') ||
+            (request.resource.data.role == 'teacher' && request.resource.data.status == 'pending')
+          )
+        ) || (
+          isAdmin() &&
+          userId == adminUid() &&
+          request.resource.data.uid == adminUid() &&
+          request.resource.data.role == 'admin' &&
+          request.resource.data.status == 'active'
         );
 
-      // Users cannot modify their own role, status, uid, approvedBy, or approvedAt.
-      // Admins can manage other users' status/permissions, but never alter their own role/status to self-promote.
+      // Ordinary users cannot modify their own role, status, uid, approvedBy, approvedAt, or permissions.
+      // Only the preconfigured Admin UID can approve/reject/suspend/activate other users.
       allow update: if (
           isOwner(userId) &&
           !request.resource.data.diff(resource.data).affectedKeys()
@@ -138,6 +148,13 @@ service cloud.firestore {
         isApprovedTeacher() &&
         resource.data.teacherId == request.auth.uid &&
         request.resource.data.teacherId == resource.data.teacherId
+      ) || (
+        // Allow enrolled students to update only activeParticipantsCount when joining/leaving
+        isEnrolledStudent(resource.data.subjectId) &&
+        resource.data.status == 'live' &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['activeParticipantsCount']) &&
+        request.resource.data.activeParticipantsCount <= resource.data.maxParticipants &&
+        request.resource.data.activeParticipantsCount >= 0
       );
 
       allow delete: if isAdmin() || (
@@ -165,13 +182,24 @@ service cloud.firestore {
           (isApprovedTeacher() && get(/databases/$(database)/documents/classes/$(classId)).data.teacherId == request.auth.uid) ||
           isEnrolledStudent(get(/databases/$(database)/documents/classes/$(classId)).data.subjectId);
 
-        // Joining / capacity enforcement is handled by trusted Cloud Functions,
-        // while teachers can toggle participant mute/camera permissions.
+        allow create: if isAdmin() || (
+          isApprovedTeacher() &&
+          get(/databases/$(database)/documents/classes/$(classId)).data.teacherId == request.auth.uid
+        ) || (
+          isEnrolledStudent(get(/databases/$(database)/documents/classes/$(classId)).data.subjectId) &&
+          participantId == request.auth.uid &&
+          request.resource.data.uid == request.auth.uid &&
+          request.resource.data.role == 'student' &&
+          get(/databases/$(database)/documents/classes/$(classId)).data.status == 'live'
+        );
+
         allow update: if isAdmin() ||
           (isApprovedTeacher() && get(/databases/$(database)/documents/classes/$(classId)).data.teacherId == request.auth.uid) ||
           (isOwner(participantId) && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['uid', 'role', 'canSpeak']));
 
-        allow create, delete: if isAdmin();
+        allow delete: if isAdmin() ||
+          (isApprovedTeacher() && get(/databases/$(database)/documents/classes/$(classId)).data.teacherId == request.auth.uid) ||
+          isOwner(participantId);
       }
     }
 
@@ -183,8 +211,16 @@ service cloud.firestore {
         (isSignedIn() && resource.data.studentId == request.auth.uid) ||
         (isApprovedTeacher() && resource.data.teacherId == request.auth.uid);
 
-      // Written by trusted Cloud Functions (Admin SDK).
-      allow create, update, delete: if isAdmin();
+      allow create, update: if isAdmin() || (
+        isApprovedTeacher() &&
+        request.resource.data.teacherId == request.auth.uid
+      ) || (
+        isActiveStudent() &&
+        request.resource.data.studentId == request.auth.uid &&
+        attendanceId == (request.resource.data.classId + '_' + request.auth.uid)
+      );
+
+      allow delete: if isAdmin();
     }
 
     // -------------------------------------------------------------------------

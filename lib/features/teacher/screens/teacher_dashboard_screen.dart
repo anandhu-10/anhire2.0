@@ -6,7 +6,6 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../../core/constants.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/repositories/portal_repository.dart';
-import '../../../core/services/backend_api_service.dart';
 import '../../../core/widgets/portal_scaffold.dart';
 import '../../../providers/user_provider.dart';
 import '../../../widgets/app_components.dart';
@@ -356,7 +355,7 @@ class TeacherDashboardScreen extends ConsumerWidget {
                             onPressed: () async {
                               try {
                                 await ref
-                                    .read(backendApiServiceProvider)
+                                    .read(portalRepositoryProvider)
                                     .startLiveClass(c.classId);
                                 if (context.mounted) {
                                   context.go('/classroom/${c.classId}');

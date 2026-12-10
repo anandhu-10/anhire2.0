@@ -7,7 +7,6 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/models/app_user_model.dart';
 import '../../../core/models/portal_models.dart';
 import '../../../core/repositories/portal_repository.dart';
-import '../../../core/services/backend_api_service.dart';
 import '../../../core/widgets/portal_scaffold.dart';
 import '../../../providers/user_provider.dart';
 import '../widgets/jitsi_stage.dart';
@@ -78,14 +77,14 @@ class _LiveClassroomScreenState extends ConsumerState<LiveClassroomScreen>
     }
 
     try {
-      final res = await ref
-          .read(backendApiServiceProvider)
-          .joinLiveClass(widget.classId);
+      final meetingId = await ref
+          .read(portalRepositoryProvider)
+          .joinLiveClass(classId: widget.classId, user: appUser);
       if (!mounted) return;
       setState(() {
         _isJoining = false;
         _hasJoined = true;
-        _meetingId = res['meetingId']?.toString();
+        _meetingId = meetingId;
       });
     } catch (e) {
       if (!mounted) return;
@@ -101,9 +100,12 @@ class _LiveClassroomScreenState extends ConsumerState<LiveClassroomScreen>
     if (_hasJoined) {
       _hasJoined = false;
       try {
-        await ref
-            .read(backendApiServiceProvider)
-            .leaveLiveClass(widget.classId);
+        if (appUser != null) {
+          await ref.read(portalRepositoryProvider).leaveLiveClass(
+                classId: widget.classId,
+                uid: appUser.uid,
+              );
+        }
       } catch (_) {}
     }
     if (!mounted) return;
@@ -128,7 +130,7 @@ class _LiveClassroomScreenState extends ConsumerState<LiveClassroomScreen>
     if (!confirmed) return;
 
     try {
-      await ref.read(backendApiServiceProvider).endLiveClass(widget.classId);
+      await ref.read(portalRepositoryProvider).endLiveClass(widget.classId);
       _hasJoined = false;
       if (mounted) {
         context.go('/teacher/classes');
@@ -197,11 +199,13 @@ class _LiveClassroomScreenState extends ConsumerState<LiveClassroomScreen>
     _chatController.dispose();
     _sideTabController.dispose();
     if (_hasJoined) {
-      // Best-effort leave notification on unmount
-      ref
-          .read(backendApiServiceProvider)
-          .leaveLiveClass(widget.classId)
-          .catchError((_) => <String, dynamic>{});
+      final uid = ref.read(appUserProvider).value?.uid;
+      if (uid != null) {
+        ref
+            .read(portalRepositoryProvider)
+            .leaveLiveClass(classId: widget.classId, uid: uid)
+            .catchError((_) {});
+      }
     }
     super.dispose();
   }

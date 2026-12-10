@@ -11,7 +11,12 @@ import '../../utils/firebase_error_handler.dart';
 import '../../widgets/app_logo_widget.dart';
 
 class SignupScreen extends ConsumerStatefulWidget {
-  const SignupScreen({Key? key}) : super(key: key);
+  final UserRole initialRole;
+
+  const SignupScreen({
+    Key? key,
+    this.initialRole = UserRole.student,
+  }) : super(key: key);
 
   @override
   ConsumerState<SignupScreen> createState() => _SignupScreenState();
@@ -22,14 +27,23 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
+  final _phoneController = TextEditingController();
   final _qualificationController = TextEditingController();
   final _experienceController = TextEditingController();
   final _formKey = GlobalKey<FormState>();
 
-  UserRole _selectedRole = UserRole.student;
+  late UserRole _selectedRole;
   bool _obscurePassword = true;
   bool _obscureConfirmPassword = true;
   bool _autoValidate = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _selectedRole = widget.initialRole == UserRole.teacher
+        ? UserRole.teacher
+        : UserRole.student;
+  }
 
   @override
   void dispose() {
@@ -37,6 +51,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
     _emailController.dispose();
     _passwordController.dispose();
     _confirmPasswordController.dispose();
+    _phoneController.dispose();
     _qualificationController.dispose();
     _experienceController.dispose();
     super.dispose();
@@ -54,6 +69,9 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
             _emailController.text.trim(),
             _passwordController.text,
             role: _selectedRole,
+            phoneNumber: _selectedRole == UserRole.teacher
+                ? _phoneController.text.trim()
+                : null,
             qualification: _selectedRole == UserRole.teacher
                 ? _qualificationController.text.trim()
                 : null,
@@ -399,6 +417,48 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                       if (_selectedRole == UserRole.teacher) ...[
                         const SizedBox(height: 16),
                         TextFormField(
+                          controller: _phoneController,
+                          style: TextStyle(color: context.appTextPrimary),
+                          decoration: InputDecoration(
+                            labelText: 'Phone Number',
+                            hintText: 'e.g. +91 9876543210',
+                            labelStyle: TextStyle(color: context.appTextMuted),
+                            prefixIcon: const Icon(
+                              Icons.phone_outlined,
+                              color: AppColors.primary,
+                            ),
+                            filled: true,
+                            fillColor: context.appSurfaceAlt,
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(12),
+                              borderSide: BorderSide(color: context.appBorder),
+                            ),
+                            enabledBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(12),
+                              borderSide: BorderSide(color: context.appBorder),
+                            ),
+                            focusedBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(12),
+                              borderSide: const BorderSide(
+                                color: AppColors.primary,
+                                width: 2,
+                              ),
+                            ),
+                          ),
+                          keyboardType: TextInputType.phone,
+                          textInputAction: TextInputAction.next,
+                          validator: (v) {
+                            if (_selectedRole != UserRole.teacher) return null;
+                            final digits = (v ?? '').replaceAll(RegExp(r'\D'), '');
+                            if (digits.length < 7) {
+                              return 'Please enter a valid phone number';
+                            }
+                            return null;
+                          },
+                          enabled: !isLoading,
+                        ),
+                        const SizedBox(height: 16),
+                        TextFormField(
                           controller: _qualificationController,
                           style: TextStyle(color: context.appTextPrimary),
                           decoration: InputDecoration(
@@ -438,7 +498,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                           controller: _experienceController,
                           style: TextStyle(color: context.appTextPrimary),
                           decoration: InputDecoration(
-                            labelText: 'Teaching / Industry Experience',
+                            labelText: 'Teaching / Industry Experience (Optional)',
                             hintText: 'e.g. 5 years in Algorithms & Java',
                             labelStyle: TextStyle(color: context.appTextMuted),
                             prefixIcon: const Icon(
@@ -463,11 +523,6 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                               ),
                             ),
                           ),
-                          validator: (v) =>
-                              _selectedRole == UserRole.teacher &&
-                                  (v == null || v.trim().isEmpty)
-                              ? 'Please enter your experience'
-                              : null,
                           enabled: !isLoading,
                         ),
                       ],

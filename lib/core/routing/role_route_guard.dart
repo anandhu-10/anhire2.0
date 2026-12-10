@@ -1,14 +1,20 @@
+import '../config/admin_config.dart';
 import '../models/app_user_model.dart';
 
 class RoleRouteGuard {
   static const List<String> _publicAuthPaths = [
     '/login',
     '/signup',
+    '/register',
     '/forgot-password',
+    '/teacher/login',
+    '/teacher/register',
+    '/admin/login',
   ];
 
   static const List<String> _studentAllowedPrefixes = [
     '/dashboard',
+    '/student/dashboard',
     '/classes',
     '/student/progress',
     '/classroom',
@@ -30,14 +36,24 @@ class RoleRouteGuard {
   ];
 
   static const List<String> _teacherAllowedPrefixes = [
-    '/teacher',
+    '/teacher/dashboard',
+    '/teacher/subjects',
+    '/teacher/classes',
+    '/teacher/question-bank',
+    '/teacher/attendance',
     '/classroom',
     '/settings',
     '/access-denied',
   ];
 
   static const List<String> _adminAllowedPrefixes = [
-    '/admin',
+    '/admin/dashboard',
+    '/admin/teacher-approvals',
+    '/admin/users',
+    '/admin/subjects',
+    '/admin/question-bank',
+    '/admin/importer',
+    '/admin/classes',
     '/classroom',
     '/settings',
     '/access-denied',
@@ -50,11 +66,28 @@ class RoleRouteGuard {
     return false;
   }
 
-  static String homeRouteFor(AppUserModel? user) {
+  static bool _isVerifiedAdmin(
+    AppUserModel? user, {
+    String? overrideAdminUid,
+  }) {
+    if (user == null) return false;
+    return user.isAdminActive &&
+        AdminConfig.isAdminUid(user.uid, overrideAdminUid: overrideAdminUid);
+  }
+
+  static String homeRouteFor(
+    AppUserModel? user, {
+    String? overrideAdminUid,
+  }) {
     if (user == null || user.role == UserRole.unknown) {
       return '/account-setup';
     }
-    if (user.isAdminActive) return '/admin/dashboard';
+    if (_isVerifiedAdmin(user, overrideAdminUid: overrideAdminUid)) {
+      return '/admin/dashboard';
+    }
+    if (user.role == UserRole.admin) {
+      return '/account-setup';
+    }
     if (user.isTeacherApproved) return '/teacher/dashboard';
     if (user.isTeacherPending) return '/pending-approval';
     if (user.isTeacherBlocked || user.isDeactivatedOrBlocked) {
@@ -71,6 +104,7 @@ class RoleRouteGuard {
     required bool isSignedIn,
     required AppUserModel? appUser,
     required bool isStudentProfileComplete,
+    String? overrideAdminUid,
   }) {
     if (isLoading) {
       return path == '/splash' ? null : '/splash';
@@ -88,22 +122,17 @@ class RoleRouteGuard {
       return '/account-setup';
     }
 
-    // Teacher awaiting admin approval
-    if (appUser.isTeacherPending) {
-      return path == '/pending-approval' ? null : '/pending-approval';
-    }
-
-    // Rejected, suspended, or deactivated accounts
-    if (appUser.isTeacherBlocked || appUser.isDeactivatedOrBlocked) {
-      return path == '/account-rejected' ? null : '/account-rejected';
-    }
-
-    // Admin portal routing
-    if (appUser.isAdminActive) {
+    // Admin access allowed ONLY when authenticated UID matches fixed Admin UID
+    if (appUser.role == UserRole.admin) {
+      if (!_isVerifiedAdmin(appUser, overrideAdminUid: overrideAdminUid)) {
+        if (path == '/access-denied' || path == '/account-setup') return null;
+        return '/access-denied';
+      }
       if (isAuthRoute ||
           path == '/splash' ||
           path == '/' ||
           path == '/pending-approval' ||
+          path == '/teacher/pending-approval' ||
           path == '/account-rejected' ||
           path == '/account-setup') {
         return '/admin/dashboard';
@@ -114,12 +143,26 @@ class RoleRouteGuard {
       return null;
     }
 
+    // Teacher awaiting admin approval
+    if (appUser.isTeacherPending) {
+      if (path == '/pending-approval' || path == '/teacher/pending-approval') {
+        return null;
+      }
+      return '/pending-approval';
+    }
+
+    // Rejected, suspended, or deactivated accounts
+    if (appUser.isTeacherBlocked || appUser.isDeactivatedOrBlocked) {
+      return path == '/account-rejected' ? null : '/account-rejected';
+    }
+
     // Approved Teacher portal routing
     if (appUser.isTeacherApproved) {
       if (isAuthRoute ||
           path == '/splash' ||
           path == '/' ||
           path == '/pending-approval' ||
+          path == '/teacher/pending-approval' ||
           path == '/account-rejected' ||
           path == '/account-setup') {
         return '/teacher/dashboard';
@@ -139,6 +182,7 @@ class RoleRouteGuard {
           path == '/splash' ||
           path == '/' ||
           path == '/pending-approval' ||
+          path == '/teacher/pending-approval' ||
           path == '/account-rejected' ||
           path == '/account-setup') {
         return '/dashboard';

@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../config/admin_config.dart';
 import '../models/app_user_model.dart';
 import '../models/portal_models.dart';
 import '../../models/profile_model.dart';
@@ -40,6 +41,7 @@ class PortalRepository {
     required UserRole role,
     String? qualification,
     String? experience,
+    String? phoneNumber,
   }) async {
     if (role != UserRole.student && role != UserRole.teacher) {
       throw ArgumentError('Public registration only supports student or teacher.');
@@ -59,6 +61,8 @@ class PortalRepository {
         'qualification': qualification.trim(),
       if (experience != null && experience.trim().isNotEmpty)
         'experience': experience.trim(),
+      if (phoneNumber != null && phoneNumber.trim().isNotEmpty)
+        'phoneNumber': phoneNumber.trim(),
       'permissions': <String>[],
       'onboardingCompleted': role != UserRole.student,
       'createdAt': now,
@@ -72,6 +76,7 @@ class PortalRepository {
         'email': email.trim(),
         'qualification': qualification?.trim() ?? '',
         'experience': experience?.trim() ?? '',
+        'phoneNumber': phoneNumber?.trim() ?? '',
         'status': AccountStatus.pending.value,
         'requestedAt': now,
       });
@@ -528,5 +533,342 @@ class PortalRepository {
 
   Future<void> deleteQuestionBankItem(String questionId) async {
     await _firestore.collection('question_bank').doc(questionId).delete();
+  }
+
+  // ===========================================================================
+  // ADMIN OPERATIONS (Authenticated Admin UID + Firestore Rules Enforced)
+  // ===========================================================================
+
+  /// Ensures the fixed Admin UID has a matching Firestore user document.
+  Future<AppUserModel?> ensureAdminUserRecord({
+    required String uid,
+    required String email,
+  }) async {
+    if (!AdminConfig.isAdminUid(uid)) {
+      throw StateError('UID does not match configured Admin UID.');
+    }
+
+    final docRef = _firestore.collection('users').doc(uid);
+    final existing = await docRef.get();
+    final now = FieldValue.serverTimestamp();
+
+    if (!existing.exists) {
+      await docRef.set({
+        'uid': uid,
+        'name': 'Platform Admin',
+        'email': email,
+        'role': UserRole.admin.value,
+        'status': AccountStatus.active.value,
+        'permissions': const ['all'],
+        'onboardingCompleted': true,
+        'createdAt': now,
+        'updatedAt': now,
+      });
+    } else {
+      await docRef.update({
+        'email': email,
+        'updatedAt': now,
+      });
+    }
+
+    final refreshed = await docRef.get();
+    if (!refreshed.exists || refreshed.data() == null) return null;
+    return AppUserModel.fromMap(refreshed.data()!, refreshed.id);
+  }
+
+  Future<void> reviewTeacher({
+    required String teacherId,
+    required String adminUid,
+    required String action, // approve, reject, suspend, reactivate
+    String? reason,
+  }) async {
+    if (!AdminConfig.isAdminUid(adminUid)) {
+      throw StateError('Only the configured Admin can review teacher accounts.');
+    }
+
+    const statusMap = {
+      'approve': 'approved',
+      'reject': 'rejected',
+      'suspend': 'suspended',
+      'reactivate': 'approved',
+    };
+
+    final nextStatus = statusMap[action.trim().toLowerCase()];
+    if (nextStatus == null) {
+      throw ArgumentError('Invalid teacher review action: $action');
+    }
+
+    final userRef = _firestore.collection('users').doc(teacherId);
+    final reqRef = _firestore.collection('teacher_requests').doc(teacherId);
+    final now = FieldValue.serverTimestamp();
+
+    final userUpdates = <String, dynamic>{
+      'status': nextStatus,
+      'updatedAt': now,
+    };
+    final reqUpdates = <String, dynamic>{
+      'status': nextStatus,
+    };
+
+    if (nextStatus == 'approved') {
+      userUpdates['approvedBy'] = adminUid;
+      userUpdates['approvedAt'] = now;
+      reqUpdates['approvedBy'] = adminUid;
+      reqUpdates['approvedAt'] = now;
+    }
+    if (reason != null && reason.trim().isNotEmpty) {
+      reqUpdates['rejectionReason'] = reason.trim();
+    }
+
+    final batch = _firestore.batch();
+    batch.update(userRef, userUpdates);
+    batch.set(reqRef, reqUpdates, SetOptions(merge: true));
+    await batch.commit();
+  }
+
+  Future<void> updateUserAccount({
+    required String targetUid,
+    required String adminUid,
+    String? status,
+    List<String>? permissions,
+  }) async {
+    if (!AdminConfig.isAdminUid(adminUid)) {
+      throw StateError('Only the configured Admin can manage user accounts.');
+    }
+    if (targetUid == adminUid) {
+      throw StateError('Admin cannot modify their own privileged account.');
+    }
+
+    final targetRef = _firestore.collection('users').doc(targetUid);
+    final targetSnap = await targetRef.get();
+    if (!targetSnap.exists) {
+      throw StateError('Target user not found.');
+    }
+
+    final targetRole = targetSnap.data()?['role']?.toString() ?? '';
+    final updates = <String, dynamic>{
+      'updatedAt': FieldValue.serverTimestamp(),
+    };
+    if (status != null) updates['status'] = status;
+    if (permissions != null) updates['permissions'] = permissions;
+
+    final batch = _firestore.batch();
+    batch.update(targetRef, updates);
+    if (targetRole == 'teacher' && status != null) {
+      batch.set(
+        _firestore.collection('teacher_requests').doc(targetUid),
+        {'status': status},
+        SetOptions(merge: true),
+      );
+    }
+    await batch.commit();
+  }
+
+  Future<void> reviewQuestionBankItem({
+    required String questionId,
+    required String adminUid,
+    required String status,
+  }) async {
+    if (!AdminConfig.isAdminUid(adminUid)) {
+      throw StateError('Only the configured Admin can review questions.');
+    }
+    await _firestore.collection('question_bank').doc(questionId).update({
+      'status': status,
+      'reviewedBy': adminUid,
+      'reviewedAt': FieldValue.serverTimestamp(),
+    });
+  }
+
+  // ===========================================================================
+  // LIVE CLASSROOM LIFECYCLE & ATTENDANCE (Spark-Compatible Firestore Ops)
+  // ===========================================================================
+
+  Future<void> startLiveClass(String classId) async {
+    final classRef = _firestore.collection('classes').doc(classId);
+    final snap = await classRef.get();
+    if (!snap.exists || snap.data() == null) {
+      throw StateError('Class not found.');
+    }
+    final data = snap.data()!;
+    final status = data['status']?.toString() ?? '';
+    if (status == 'cancelled' || status == 'completed') {
+      throw StateError('Cannot start a $status class.');
+    }
+    final meetingId =
+        (data['meetingId']?.toString().isNotEmpty == true)
+            ? data['meetingId'].toString()
+            : 'anhire-class-$classId';
+
+    await classRef.update({
+      'status': 'live',
+      'meetingId': meetingId,
+      if (data['startedAt'] == null) 'startedAt': FieldValue.serverTimestamp(),
+    });
+  }
+
+  Future<void> endLiveClass(String classId) async {
+    final classRef = _firestore.collection('classes').doc(classId);
+    final now = DateTime.now();
+
+    await classRef.update({
+      'status': 'completed',
+      'endedAt': Timestamp.fromDate(now),
+      'activeParticipantsCount': 0,
+    });
+
+    final openAttendance = await _firestore
+        .collection('attendance')
+        .where('classId', isEqualTo: classId)
+        .get();
+    final participantsSnap = await classRef.collection('participants').get();
+
+    final batch = _firestore.batch();
+    for (final doc in openAttendance.docs) {
+      final att = doc.data();
+      if (att['leftAt'] == null) {
+        final joinedVal = att['joinedAt'];
+        final joinedAt =
+            joinedVal is Timestamp ? joinedVal.toDate() : now;
+        final duration = AttendanceModel.computeDurationSeconds(joinedAt, now);
+        batch.update(doc.reference, {
+          'leftAt': Timestamp.fromDate(now),
+          'duration': duration,
+        });
+      }
+    }
+    for (final p in participantsSnap.docs) {
+      batch.delete(p.reference);
+    }
+    await batch.commit();
+  }
+
+  Future<String> joinLiveClass({
+    required String classId,
+    required AppUserModel user,
+  }) async {
+    final classRef = _firestore.collection('classes').doc(classId);
+    final participantRef = classRef.collection('participants').doc(user.uid);
+    final attendanceRef =
+        _firestore.collection('attendance').doc('${classId}_${user.uid}');
+
+    return await _firestore.runTransaction((tx) async {
+      final classSnap = await tx.get(classRef);
+      if (!classSnap.exists || classSnap.data() == null) {
+        throw StateError('Class not found.');
+      }
+      final data = classSnap.data()!;
+      final subjectId = data['subjectId']?.toString() ?? '';
+      final teacherId = data['teacherId']?.toString() ?? '';
+      final classStatus = data['status']?.toString() ?? '';
+      final maxParticipants = (data['maxParticipants'] as num?)?.toInt() ?? 50;
+      final activeCount =
+          (data['activeParticipantsCount'] as num?)?.toInt() ?? 0;
+      final meetingId =
+          (data['meetingId']?.toString().isNotEmpty == true)
+              ? data['meetingId'].toString()
+              : 'anhire-class-$classId';
+
+      final isTeacherOwner =
+          user.isTeacherApproved && teacherId == user.uid;
+      final isAdmin = AdminConfig.isAdminUid(user.uid);
+      final isStudent = user.isStudentActive;
+
+      if (!isTeacherOwner && !isAdmin && !isStudent) {
+        throw StateError('Your account is not permitted to join this class.');
+      }
+
+      if (isStudent) {
+        if (classStatus != 'live') {
+          throw StateError('This class is not currently live.');
+        }
+        final enrollSnap = await tx.get(
+          _firestore.collection('enrollments').doc('${subjectId}_${user.uid}'),
+        );
+        if (!enrollSnap.exists || enrollSnap.data()?['status'] != 'active') {
+          throw StateError('You are not enrolled in this subject.');
+        }
+      }
+
+      final partSnap = await tx.get(participantRef);
+      if (!partSnap.exists && !isTeacherOwner && !isAdmin) {
+        if (activeCount >= maxParticipants) {
+          throw StateError(
+            'Classroom is at full capacity ($maxParticipants participants).',
+          );
+        }
+      }
+
+      final now = FieldValue.serverTimestamp();
+      tx.set(participantRef, {
+        'uid': user.uid,
+        'name': user.name.isNotEmpty ? user.name : user.email,
+        'role': user.role.value,
+        'isMuted': !isTeacherOwner,
+        'isCameraOn': isTeacherOwner,
+        'canSpeak': true,
+        'joinedAt': now,
+      }, SetOptions(merge: true));
+
+      if (!partSnap.exists) {
+        tx.update(classRef, {'activeParticipantsCount': activeCount + 1});
+      }
+
+      if (isStudent) {
+        tx.set(attendanceRef, {
+          'classId': classId,
+          'subjectId': subjectId,
+          'teacherId': teacherId,
+          'studentId': user.uid,
+          'studentName': user.name.isNotEmpty ? user.name : user.email,
+          'joinedAt': now,
+          'leftAt': null,
+          'duration': 0,
+        }, SetOptions(merge: true));
+      }
+
+      return meetingId;
+    });
+  }
+
+  Future<void> leaveLiveClass({
+    required String classId,
+    required String uid,
+  }) async {
+    final classRef = _firestore.collection('classes').doc(classId);
+    final participantRef = classRef.collection('participants').doc(uid);
+    final attendanceRef =
+        _firestore.collection('attendance').doc('${classId}_$uid');
+    final now = DateTime.now();
+
+    await _firestore.runTransaction((tx) async {
+      final classSnap = await tx.get(classRef);
+      final partSnap = await tx.get(participantRef);
+      final attSnap = await tx.get(attendanceRef);
+
+      if (partSnap.exists) {
+        tx.delete(participantRef);
+        if (classSnap.exists && classSnap.data() != null) {
+          final currentCount =
+              (classSnap.data()!['activeParticipantsCount'] as num?)?.toInt() ??
+                  0;
+          tx.update(classRef, {
+            'activeParticipantsCount': currentCount > 0 ? currentCount - 1 : 0,
+          });
+        }
+      }
+
+      if (attSnap.exists && attSnap.data() != null) {
+        final attData = attSnap.data()!;
+        final joinedVal = attData['joinedAt'];
+        final joinedAt =
+            joinedVal is Timestamp ? joinedVal.toDate() : now;
+        final prevDuration = (attData['duration'] as num?)?.toInt() ?? 0;
+        final computed = AttendanceModel.computeDurationSeconds(joinedAt, now);
+        tx.update(attendanceRef, {
+          'leftAt': Timestamp.fromDate(now),
+          'duration': computed > prevDuration ? computed : prevDuration,
+        });
+      }
+    });
   }
 }

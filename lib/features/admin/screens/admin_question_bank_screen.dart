@@ -9,7 +9,6 @@ import '../../../core/constants.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/models/portal_models.dart';
 import '../../../core/repositories/portal_repository.dart';
-import '../../../core/services/backend_api_service.dart';
 import '../../../core/widgets/portal_scaffold.dart';
 import '../../../models/coding_problem_model.dart';
 import '../../../providers/resume_provider.dart';
@@ -201,9 +200,12 @@ class _AdminQuestionBankScreenState
 
   Future<void> _reviewQuestion(String questionId, String status) async {
     try {
-      await ref
-          .read(backendApiServiceProvider)
-          .reviewQuestionBankItem(questionId: questionId, status: status);
+      final adminUid = ref.read(appUserProvider).value?.uid ?? '';
+      await ref.read(portalRepositoryProvider).reviewQuestionBankItem(
+            questionId: questionId,
+            adminUid: adminUid,
+            status: status,
+          );
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(

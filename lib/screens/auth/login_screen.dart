@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/constants.dart';
 import '../../core/constants/app_colors.dart';
+import '../../core/models/app_user_model.dart';
 import '../../providers/auth_provider.dart';
 import '../../utils/auth_validators.dart';
 import '../../utils/firebase_error_handler.dart';
@@ -10,7 +11,12 @@ import '../../utils/firebase_error_handler.dart';
 import '../../widgets/app_logo_widget.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
-  const LoginScreen({Key? key}) : super(key: key);
+  final UserRole initialPortal;
+
+  const LoginScreen({
+    Key? key,
+    this.initialPortal = UserRole.student,
+  }) : super(key: key);
 
   @override
   ConsumerState<LoginScreen> createState() => _LoginScreenState();
@@ -21,8 +27,23 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _passwordController = TextEditingController();
   final _formKey = GlobalKey<FormState>();
 
+  late UserRole _selectedPortal;
   bool _obscurePassword = true;
   bool _autoValidate = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _selectedPortal = widget.initialPortal;
+  }
+
+  @override
+  void didUpdateWidget(covariant LoginScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.initialPortal != widget.initialPortal) {
+      _selectedPortal = widget.initialPortal;
+    }
+  }
 
   @override
   void dispose() {
@@ -31,14 +52,31 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     super.dispose();
   }
 
+  void _switchPortal(UserRole portal) {
+    if (_selectedPortal == portal) return;
+    setState(() {
+      _selectedPortal = portal;
+      _autoValidate = false;
+      _passwordController.clear();
+    });
+  }
+
   Future<void> _login() async {
     setState(() => _autoValidate = true);
 
     if (_formKey.currentState!.validate()) {
       FocusScope.of(context).unfocus();
-      await ref
-          .read(authControllerProvider.notifier)
-          .signIn(_emailController.text.trim(), _passwordController.text);
+      if (_selectedPortal == UserRole.admin) {
+        await ref
+            .read(authControllerProvider.notifier)
+            .signInAsAdmin(_passwordController.text);
+      } else {
+        await ref.read(authControllerProvider.notifier).signIn(
+              _emailController.text.trim(),
+              _passwordController.text,
+              expectedRole: _selectedPortal,
+            );
+      }
     }
   }
 
@@ -51,6 +89,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   Widget build(BuildContext context) {
     final authState = ref.watch(authControllerProvider);
     final isLoading = authState.isLoading;
+    final isAdminPortal = _selectedPortal == UserRole.admin;
+    final isTeacherPortal = _selectedPortal == UserRole.teacher;
 
     ref.listen<AsyncValue<void>>(authControllerProvider, (_, state) {
       state.whenOrNull(
@@ -119,60 +159,106 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       ),
                       const SizedBox(height: 6),
                       Text(
-                        'Sign in to your Student, Teacher, or Admin portal',
+                        isAdminPortal
+                            ? 'Enter the administrator secret password to continue'
+                            : (isTeacherPortal
+                                  ? 'Sign in with your approved teacher account'
+                                  : 'Sign in to continue your placement preparation'),
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           fontSize: 13,
                           color: context.appTextSecondary,
                         ),
                       ),
-                      const SizedBox(height: 28),
+                      const SizedBox(height: 20),
 
-                      // Email Field
-                      TextFormField(
-                        controller: _emailController,
-                        style: TextStyle(color: context.appTextPrimary),
-                        decoration: InputDecoration(
-                          labelText: 'Email Address',
-                          labelStyle: TextStyle(color: context.appTextMuted),
-                          prefixIcon: const Icon(
-                            Icons.mail_outline,
-                            color: AppColors.primary,
-                          ),
-                          filled: true,
-                          fillColor: context.appSurfaceAlt,
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
-                            borderSide: BorderSide(color: context.appBorder),
-                          ),
-                          enabledBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
-                            borderSide: BorderSide(color: context.appBorder),
-                          ),
-                          focusedBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
-                            borderSide: const BorderSide(
+                      // Minimal Portal Selector (Student / Teacher / Admin)
+                      Container(
+                        padding: const EdgeInsets.all(4),
+                        decoration: BoxDecoration(
+                          color: context.appSurfaceAlt,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: context.appBorder),
+                        ),
+                        child: Row(
+                          children: [
+                            _PortalTabButton(
+                              label: 'Student',
+                              selected: _selectedPortal == UserRole.student,
+                              onTap: isLoading
+                                  ? null
+                                  : () => _switchPortal(UserRole.student),
+                            ),
+                            _PortalTabButton(
+                              label: 'Teacher',
+                              selected: _selectedPortal == UserRole.teacher,
+                              onTap: isLoading
+                                  ? null
+                                  : () => _switchPortal(UserRole.teacher),
+                            ),
+                            _PortalTabButton(
+                              label: 'Admin',
+                              selected: _selectedPortal == UserRole.admin,
+                              onTap: isLoading
+                                  ? null
+                                  : () => _switchPortal(UserRole.admin),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 22),
+
+                      // Email Field (Student & Teacher only; Admin is password-only)
+                      if (!isAdminPortal) ...[
+                        TextFormField(
+                          controller: _emailController,
+                          style: TextStyle(color: context.appTextPrimary),
+                          decoration: InputDecoration(
+                            labelText: 'Email Address',
+                            labelStyle: TextStyle(color: context.appTextMuted),
+                            prefixIcon: const Icon(
+                              Icons.mail_outline,
                               color: AppColors.primary,
-                              width: 2,
+                            ),
+                            filled: true,
+                            fillColor: context.appSurfaceAlt,
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(12),
+                              borderSide: BorderSide(color: context.appBorder),
+                            ),
+                            enabledBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(12),
+                              borderSide: BorderSide(color: context.appBorder),
+                            ),
+                            focusedBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(12),
+                              borderSide: const BorderSide(
+                                color: AppColors.primary,
+                                width: 2,
+                              ),
                             ),
                           ),
+                          keyboardType: TextInputType.emailAddress,
+                          textInputAction: TextInputAction.next,
+                          validator: AuthValidators.validateEmail,
+                          enabled: !isLoading,
                         ),
-                        keyboardType: TextInputType.emailAddress,
-                        textInputAction: TextInputAction.next,
-                        validator: AuthValidators.validateEmail,
-                        enabled: !isLoading,
-                      ),
-                      const SizedBox(height: 16),
+                        const SizedBox(height: 16),
+                      ],
 
                       // Password Field
                       TextFormField(
                         controller: _passwordController,
                         style: TextStyle(color: context.appTextPrimary),
                         decoration: InputDecoration(
-                          labelText: 'Password',
+                          labelText: isAdminPortal
+                              ? 'Admin Secret Password'
+                              : 'Password',
                           labelStyle: TextStyle(color: context.appTextMuted),
-                          prefixIcon: const Icon(
-                            Icons.lock_outline,
+                          prefixIcon: Icon(
+                            isAdminPortal
+                                ? Icons.admin_panel_settings_outlined
+                                : Icons.lock_outline,
                             color: AppColors.primary,
                           ),
                           suffixIcon: IconButton(
@@ -211,38 +297,43 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         onFieldSubmitted: (_) {
                           if (!isLoading) _login();
                         },
-                        validator: AuthValidators.validateLoginPassword,
+                        validator: isAdminPortal
+                            ? (v) => (v == null || v.isEmpty)
+                                  ? 'Please enter the admin password'
+                                  : null
+                            : AuthValidators.validateLoginPassword,
                         enabled: !isLoading,
                       ),
                       const SizedBox(height: 8),
 
-                      // Forgot Password Link
-                      Align(
-                        alignment: Alignment.centerRight,
-                        child: TextButton(
-                          onPressed: isLoading
-                              ? null
-                              : () {
-                                  final typedEmail = _emailController.text
-                                      .trim();
-                                  final uri = Uri(
-                                    path: '/forgot-password',
-                                    queryParameters: typedEmail.isNotEmpty
-                                        ? {'email': typedEmail}
-                                        : null,
-                                  );
-                                  context.go(uri.toString());
-                                },
-                          child: const Text(
-                            'Forgot Password?',
-                            style: TextStyle(
-                              color: AppColors.primary,
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
+                      // Forgot Password Link (Student & Teacher only)
+                      if (!isAdminPortal)
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: TextButton(
+                            onPressed: isLoading
+                                ? null
+                                : () {
+                                    final typedEmail = _emailController.text
+                                        .trim();
+                                    final uri = Uri(
+                                      path: '/forgot-password',
+                                      queryParameters: typedEmail.isNotEmpty
+                                          ? {'email': typedEmail}
+                                          : null,
+                                    );
+                                    context.go(uri.toString());
+                                  },
+                            child: const Text(
+                              'Forgot Password?',
+                              style: TextStyle(
+                                color: AppColors.primary,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                              ),
                             ),
                           ),
                         ),
-                      ),
                       const SizedBox(height: 16),
 
                       // Full-width LOGIN button with arrow icon
@@ -268,84 +359,141 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                     color: Colors.white,
                                   ),
                                 )
-                              : const Row(
+                              : Row(
                                   mainAxisAlignment: MainAxisAlignment.center,
                                   children: [
                                     Text(
-                                      'LOGIN',
-                                      style: TextStyle(
+                                      isAdminPortal
+                                          ? 'ADMIN LOGIN'
+                                          : (isTeacherPortal
+                                                ? 'TEACHER LOGIN'
+                                                : 'LOGIN'),
+                                      style: const TextStyle(
                                         fontWeight: FontWeight.bold,
                                         fontSize: 15,
                                       ),
                                     ),
-                                    SizedBox(width: 8),
-                                    Icon(Icons.arrow_forward, size: 18),
+                                    const SizedBox(width: 8),
+                                    const Icon(Icons.arrow_forward, size: 18),
                                   ],
                                 ),
                         ),
                       ),
-                      const SizedBox(height: 16),
 
-                      // Google Sign-In Button
-                      SizedBox(
-                        width: double.infinity,
-                        height: 48,
-                        child: OutlinedButton.icon(
-                          style: OutlinedButton.styleFrom(
-                            backgroundColor: context.appSurfaceAlt,
-                            foregroundColor: context.appTextPrimary,
-                            side: BorderSide(color: context.appBorder),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                          ),
-                          onPressed: isLoading ? null : _loginWithGoogle,
-                          icon: const Icon(
-                            Icons.g_mobiledata,
-                            size: 28,
-                            color: Colors.redAccent,
-                          ),
-                          label: Text(
-                            'Sign in with Google',
-                            style: TextStyle(
-                              fontWeight: FontWeight.w600,
-                              color: context.appTextPrimary,
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 24),
+                      if (_selectedPortal == UserRole.student) ...[
+                        const SizedBox(height: 16),
 
-                      // New Student Link
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Text(
-                            'New to ANHIRE? ',
-                            style: TextStyle(
-                              color: context.appTextSecondary,
-                              fontSize: 14,
+                        // Google Sign-In Button (Student)
+                        SizedBox(
+                          width: double.infinity,
+                          height: 48,
+                          child: OutlinedButton.icon(
+                            style: OutlinedButton.styleFrom(
+                              backgroundColor: context.appSurfaceAlt,
+                              foregroundColor: context.appTextPrimary,
+                              side: BorderSide(color: context.appBorder),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
                             ),
-                          ),
-                          GestureDetector(
-                            onTap: isLoading
-                                ? null
-                                : () => context.go('/signup'),
-                            child: const Text(
-                              'Create account',
+                            onPressed: isLoading ? null : _loginWithGoogle,
+                            icon: const Icon(
+                              Icons.g_mobiledata,
+                              size: 28,
+                              color: Colors.redAccent,
+                            ),
+                            label: Text(
+                              'Sign in with Google',
                               style: TextStyle(
-                                color: AppColors.primary,
-                                fontWeight: FontWeight.bold,
-                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
+                                color: context.appTextPrimary,
                               ),
                             ),
                           ),
-                        ],
-                      ),
+                        ),
+                      ],
+
+                      if (!isAdminPortal) ...[
+                        const SizedBox(height: 24),
+
+                        // Registration Link (Student or Teacher only — never Admin)
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Text(
+                              isTeacherPortal
+                                  ? 'New teacher? '
+                                  : 'New student? ',
+                              style: TextStyle(
+                                color: context.appTextSecondary,
+                                fontSize: 14,
+                              ),
+                            ),
+                            GestureDetector(
+                              onTap: isLoading
+                                  ? null
+                                  : () => context.go(
+                                      isTeacherPortal
+                                          ? '/teacher/register'
+                                          : '/signup',
+                                    ),
+                              child: Text(
+                                isTeacherPortal
+                                    ? 'Register as Teacher'
+                                    : 'Create account',
+                                style: const TextStyle(
+                                  color: AppColors.primary,
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 14,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
                     ],
                   ),
                 ),
               ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _PortalTabButton extends StatelessWidget {
+  final String label;
+  final bool selected;
+  final VoidCallback? onTap;
+
+  const _PortalTabButton({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Expanded(
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(9),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 160),
+          padding: const EdgeInsets.symmetric(vertical: 9),
+          decoration: BoxDecoration(
+            color: selected ? AppColors.primary : Colors.transparent,
+            borderRadius: BorderRadius.circular(9),
+          ),
+          child: Text(
+            label,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+              color: selected ? Colors.white : context.appTextSecondary,
             ),
           ),
         ),

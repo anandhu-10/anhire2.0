@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:placementprep/core/config/admin_config.dart';
 import 'package:placementprep/core/models/app_user_model.dart';
 import 'package:placementprep/core/models/portal_models.dart';
 import 'package:placementprep/core/routing/role_route_guard.dart';
@@ -44,6 +45,24 @@ void main() {
         ),
         isNull,
       );
+      for (final authRoute in [
+        '/register',
+        '/teacher/login',
+        '/teacher/register',
+        '/admin/login',
+      ]) {
+        expect(
+          RoleRouteGuard.resolveRedirect(
+            path: authRoute,
+            isLoading: false,
+            isSignedIn: false,
+            appUser: null,
+            isStudentProfileComplete: false,
+          ),
+          isNull,
+          reason: '$authRoute should be accessible unauthenticated',
+        );
+      }
     });
 
     test('Active Student routes to Student Dashboard and cannot access Teacher or Admin URLs', () {
@@ -68,6 +87,7 @@ void main() {
       // Allowed student routes (including existing aptitude & coding)
       for (final allowed in [
         '/dashboard',
+        '/student/dashboard',
         '/classes',
         '/student/progress',
         '/aptitude',
@@ -142,6 +162,16 @@ void main() {
       expect(
         RoleRouteGuard.resolveRedirect(
           path: '/pending-approval',
+          isLoading: false,
+          isSignedIn: true,
+          appUser: pendingTeacher,
+          isStudentProfileComplete: false,
+        ),
+        isNull,
+      );
+      expect(
+        RoleRouteGuard.resolveRedirect(
+          path: '/teacher/pending-approval',
           isLoading: false,
           isSignedIn: true,
           appUser: pendingTeacher,
@@ -234,11 +264,27 @@ void main() {
       );
     });
 
-    test('Active Admin accesses Admin Dashboard and cannot open Teacher Dashboard', () {
+    test('Active Admin accesses Admin Dashboard ONLY when UID matches configured Admin UID', () {
+      const configuredAdminUid = 'adm_1';
       final admin = makeUser(
-        uid: 'adm_1',
+        uid: configuredAdminUid,
         role: UserRole.admin,
         status: AccountStatus.active,
+      );
+
+      expect(
+        AdminConfig.isAdminUid(
+          configuredAdminUid,
+          overrideAdminUid: configuredAdminUid,
+        ),
+        isTrue,
+      );
+      expect(
+        AdminConfig.isAdminUid(
+          'imposter_uid',
+          overrideAdminUid: configuredAdminUid,
+        ),
+        isFalse,
       );
 
       expect(
@@ -248,6 +294,7 @@ void main() {
           isSignedIn: true,
           appUser: admin,
           isStudentProfileComplete: false,
+          overrideAdminUid: configuredAdminUid,
         ),
         equals('/admin/dashboard'),
       );
@@ -258,6 +305,7 @@ void main() {
           isSignedIn: true,
           appUser: admin,
           isStudentProfileComplete: false,
+          overrideAdminUid: configuredAdminUid,
         ),
         isNull,
       );
@@ -268,6 +316,25 @@ void main() {
           isSignedIn: true,
           appUser: admin,
           isStudentProfileComplete: false,
+          overrideAdminUid: configuredAdminUid,
+        ),
+        equals('/access-denied'),
+      );
+
+      // Mismatched UID claiming admin role in Firestore is denied access
+      final fakeAdmin = makeUser(
+        uid: 'imposter_uid',
+        role: UserRole.admin,
+        status: AccountStatus.active,
+      );
+      expect(
+        RoleRouteGuard.resolveRedirect(
+          path: '/admin/dashboard',
+          isLoading: false,
+          isSignedIn: true,
+          appUser: fakeAdmin,
+          isStudentProfileComplete: false,
+          overrideAdminUid: configuredAdminUid,
         ),
         equals('/access-denied'),
       );
@@ -339,6 +406,21 @@ void main() {
       final left = DateTime(2026, 12, 10, 10, 45, 30);
       expect(AttendanceModel.computeDurationSeconds(joined, left), equals(2730));
       expect(AttendanceModel.computeDurationSeconds(left, joined), equals(0));
+    });
+
+    test('TeacherRequestModel preserves phoneNumber and qualification', () {
+      final req = TeacherRequestModel.fromMap({
+        'teacherId': 't_phone',
+        'name': 'Prof. Rao',
+        'email': 'rao@example.com',
+        'phoneNumber': '+91 9876543210',
+        'qualification': 'PhD CSE',
+        'experience': '8 years',
+        'status': 'pending',
+      });
+      expect(req.phoneNumber, equals('+91 9876543210'));
+      expect(req.qualification, equals('PhD CSE'));
+      expect(req.status, equals(AccountStatus.pending));
     });
   });
 }

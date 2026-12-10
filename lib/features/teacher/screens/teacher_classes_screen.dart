@@ -7,7 +7,6 @@ import '../../../core/constants.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/models/portal_models.dart';
 import '../../../core/repositories/portal_repository.dart';
-import '../../../core/services/backend_api_service.dart';
 import '../../../core/widgets/portal_scaffold.dart';
 import '../../../providers/user_provider.dart';
 import '../../../widgets/app_components.dart';
@@ -229,7 +228,7 @@ class _TeacherClassesScreenState extends ConsumerState<TeacherClassesScreen> {
 
   Future<void> _startAndJoinClass(ClassSessionModel session) async {
     try {
-      await ref.read(backendApiServiceProvider).startLiveClass(session.classId);
+      await ref.read(portalRepositoryProvider).startLiveClass(session.classId);
       if (mounted) {
         context.go('/classroom/${session.classId}');
       }
@@ -256,7 +255,7 @@ class _TeacherClassesScreenState extends ConsumerState<TeacherClassesScreen> {
     if (!confirmed) return;
 
     try {
-      await ref.read(backendApiServiceProvider).endLiveClass(session.classId);
+      await ref.read(portalRepositoryProvider).endLiveClass(session.classId);
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(

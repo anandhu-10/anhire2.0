@@ -93,6 +93,7 @@ class AppUserModel {
   final AccountStatus status;
   final String? qualification;
   final String? experience;
+  final String? phoneNumber;
   final List<String> permissions;
   final String? approvedBy;
   final DateTime? approvedAt;
@@ -108,6 +109,7 @@ class AppUserModel {
     required this.status,
     this.qualification,
     this.experience,
+    this.phoneNumber,
     this.permissions = const [],
     this.approvedBy,
     this.approvedAt,
@@ -148,6 +150,7 @@ class AppUserModel {
     AccountStatus? status,
     String? qualification,
     String? experience,
+    String? phoneNumber,
     List<String>? permissions,
     String? approvedBy,
     DateTime? approvedAt,
@@ -163,6 +166,7 @@ class AppUserModel {
       status: status ?? this.status,
       qualification: qualification ?? this.qualification,
       experience: experience ?? this.experience,
+      phoneNumber: phoneNumber ?? this.phoneNumber,
       permissions: permissions ?? this.permissions,
       approvedBy: approvedBy ?? this.approvedBy,
       approvedAt: approvedAt ?? this.approvedAt,
@@ -205,6 +209,7 @@ class AppUserModel {
       status: status,
       qualification: map['qualification']?.toString(),
       experience: map['experience']?.toString(),
+      phoneNumber: map['phoneNumber']?.toString(),
       permissions: (map['permissions'] as List<dynamic>?)
               ?.map((e) => e.toString())
               .toList() ??
@@ -226,6 +231,7 @@ class AppUserModel {
       'status': status.value,
       if (qualification != null) 'qualification': qualification,
       if (experience != null) 'experience': experience,
+      if (phoneNumber != null) 'phoneNumber': phoneNumber,
       'permissions': permissions,
       if (approvedBy != null) 'approvedBy': approvedBy,
       if (approvedAt != null) 'approvedAt': Timestamp.fromDate(approvedAt!),
@@ -242,6 +248,7 @@ class TeacherRequestModel {
   final String email;
   final String qualification;
   final String experience;
+  final String phoneNumber;
   final AccountStatus status;
   final DateTime requestedAt;
   final String? approvedBy;
@@ -254,6 +261,7 @@ class TeacherRequestModel {
     required this.email,
     required this.qualification,
     required this.experience,
+    this.phoneNumber = '',
     required this.status,
     required this.requestedAt,
     this.approvedBy,
@@ -286,6 +294,7 @@ class TeacherRequestModel {
       email: map['email']?.toString() ?? '',
       qualification: map['qualification']?.toString() ?? '',
       experience: map['experience']?.toString() ?? '',
+      phoneNumber: map['phoneNumber']?.toString() ?? '',
       status: AccountStatus.fromString(map['status']?.toString() ?? 'pending'),
       requestedAt: parseDate(map['requestedAt']),
       approvedBy: map['approvedBy']?.toString(),
@@ -301,6 +310,7 @@ class TeacherRequestModel {
       'email': email,
       'qualification': qualification,
       'experience': experience,
+      if (phoneNumber.isNotEmpty) 'phoneNumber': phoneNumber,
       'status': status.value,
       'requestedAt': Timestamp.fromDate(requestedAt),
       if (approvedBy != null) 'approvedBy': approvedBy,

@@ -5,8 +5,9 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../../core/constants.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/models/app_user_model.dart';
-import '../../../core/services/backend_api_service.dart';
+import '../../../core/repositories/portal_repository.dart';
 import '../../../core/widgets/portal_scaffold.dart';
+import '../../../providers/user_provider.dart';
 import '../../../widgets/app_components.dart';
 import '../providers/admin_portal_provider.dart';
 
@@ -86,8 +87,10 @@ class _AdminTeacherApprovalsScreenState
 
     setState(() => _processingIds.add(req.teacherId));
     try {
-      await ref.read(backendApiServiceProvider).reviewTeacher(
+      final adminUid = ref.read(appUserProvider).value?.uid ?? '';
+      await ref.read(portalRepositoryProvider).reviewTeacher(
             teacherId: req.teacherId,
+            adminUid: adminUid,
             action: action,
             reason: reason,
           );
@@ -230,7 +233,7 @@ class _AdminTeacherApprovalsScreenState
                                       ),
                                       const SizedBox(height: 4),
                                       Text(
-                                        '${req.email} • Requested: ${req.requestedAt.toLocal().toString().substring(0, 16)}',
+                                        '${req.email}${req.phoneNumber.isNotEmpty ? " • ${req.phoneNumber}" : ""} • Requested: ${req.requestedAt.toLocal().toString().substring(0, 16)}',
                                         style: TextStyle(
                                           fontSize: 12.5,
                                           color: context.appTextSecondary,

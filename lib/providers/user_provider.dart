@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../core/config/admin_config.dart';
 import '../core/constants.dart';
 import '../core/models/app_user_model.dart';
 import '../core/repositories/portal_repository.dart';
@@ -14,19 +15,30 @@ final appUserProvider = StreamProvider<AppUserModel?>((ref) async* {
   }
 
   final portalRepo = ref.watch(portalRepositoryProvider);
-  bool checkedLegacy = false;
+  bool checkedBootstrap = false;
 
   await for (final appUser in portalRepo.streamUser(user.uid)) {
-    if (appUser == null && !checkedLegacy) {
-      checkedLegacy = true;
-      final migrated = await portalRepo.ensureLegacyStudentUser(
-        uid: user.uid,
-        email: user.email ?? '',
-        displayName: user.displayName,
-      );
-      if (migrated != null) {
-        yield migrated;
-        continue;
+    if (appUser == null && !checkedBootstrap) {
+      checkedBootstrap = true;
+      if (AdminConfig.isAdminUid(user.uid)) {
+        final adminDoc = await portalRepo.ensureAdminUserRecord(
+          uid: user.uid,
+          email: user.email ?? AdminConfig.adminEmail,
+        );
+        if (adminDoc != null) {
+          yield adminDoc;
+          continue;
+        }
+      } else {
+        final migrated = await portalRepo.ensureLegacyStudentUser(
+          uid: user.uid,
+          email: user.email ?? '',
+          displayName: user.displayName,
+        );
+        if (migrated != null) {
+          yield migrated;
+          continue;
+        }
       }
     }
     yield appUser;

@@ -1,7 +1,19 @@
 import 'package:firebase_auth/firebase_auth.dart';
 
+class AuthPortalException implements Exception {
+  final String message;
+
+  AuthPortalException(this.message);
+
+  @override
+  String toString() => message;
+}
+
 class FirebaseErrorHandler {
   static String getMessage(Object error) {
+    if (error is AuthPortalException) {
+      return error.message;
+    }
     if (error is FirebaseAuthException) {
       switch (error.code) {
         case 'invalid-email':

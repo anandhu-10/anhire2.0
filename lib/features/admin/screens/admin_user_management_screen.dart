@@ -5,7 +5,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../../core/constants.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/models/app_user_model.dart';
-import '../../../core/services/backend_api_service.dart';
+import '../../../core/repositories/portal_repository.dart';
 import '../../../core/widgets/portal_scaffold.dart';
 import '../../../providers/user_provider.dart';
 import '../../../widgets/app_components.dart';
@@ -62,8 +62,9 @@ class _AdminUserManagementScreenState
 
     setState(() => _busyIds.add(target.uid));
     try {
-      await ref.read(backendApiServiceProvider).updateUserAccount(
+      await ref.read(portalRepositoryProvider).updateUserAccount(
             targetUid: target.uid,
+            adminUid: currentUid ?? '',
             status: nextStatus,
           );
       if (mounted) {
@@ -156,8 +157,10 @@ class _AdminUserManagementScreenState
                 ElevatedButton(
                   onPressed: () async {
                     Navigator.pop(ctx);
-                    await ref.read(backendApiServiceProvider).updateUserAccount(
+                    final adminUid = ref.read(appUserProvider).value?.uid ?? '';
+                    await ref.read(portalRepositoryProvider).updateUserAccount(
                           targetUid: target.uid,
+                          adminUid: adminUid,
                           permissions: selectedPerms.toList(),
                         );
                   },
