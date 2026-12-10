@@ -1,8 +1,37 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/constants.dart';
+import '../core/models/app_user_model.dart';
+import '../core/repositories/portal_repository.dart';
 import '../models/profile_model.dart';
 import '../repositories/user_repository.dart';
 import 'auth_provider.dart';
+
+final appUserProvider = StreamProvider<AppUserModel?>((ref) async* {
+  final user = ref.watch(authStateProvider).value;
+  if (user == null) {
+    yield null;
+    return;
+  }
+
+  final portalRepo = ref.watch(portalRepositoryProvider);
+  bool checkedLegacy = false;
+
+  await for (final appUser in portalRepo.streamUser(user.uid)) {
+    if (appUser == null && !checkedLegacy) {
+      checkedLegacy = true;
+      final migrated = await portalRepo.ensureLegacyStudentUser(
+        uid: user.uid,
+        email: user.email ?? '',
+        displayName: user.displayName,
+      );
+      if (migrated != null) {
+        yield migrated;
+        continue;
+      }
+    }
+    yield appUser;
+  }
+});
 
 final profileProvider = StreamProvider<ProfileModel?>((ref) {
   final user = ref.watch(authStateProvider).value;

@@ -34,13 +34,27 @@ class UserRepository {
 
     await docRef.set(mapData, SetOptions(merge: true));
 
-    // Also save basic user role and onboarding completion flag
-    await _firestore.collection('users').doc(profile.uid).set({
-      'uid': profile.uid,
-      'role': 'student',
-      'onboardingCompleted': true,
-      'updatedAt': FieldValue.serverTimestamp(),
-    }, SetOptions(merge: true));
+    // Only set initial student role/status if the user doc does not already exist;
+    // never overwrite an existing role or status from the client.
+    final userDocRef = _firestore.collection('users').doc(profile.uid);
+    final userDoc = await userDocRef.get();
+    if (!userDoc.exists) {
+      await userDocRef.set({
+        'uid': profile.uid,
+        'name': profile.fullName,
+        'role': 'student',
+        'status': 'active',
+        'onboardingCompleted': true,
+        'createdAt': FieldValue.serverTimestamp(),
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+    } else {
+      await userDocRef.update({
+        'name': profile.fullName,
+        'onboardingCompleted': true,
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+    }
   }
 
   Future<ProfileModel?> getProfile(String uid) async {

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/constants.dart';
 import '../../core/constants/app_colors.dart';
+import '../../core/models/app_user_model.dart';
 import '../../providers/auth_provider.dart';
 import '../../utils/auth_validators.dart';
 import '../../utils/firebase_error_handler.dart';
@@ -21,8 +22,11 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
+  final _qualificationController = TextEditingController();
+  final _experienceController = TextEditingController();
   final _formKey = GlobalKey<FormState>();
 
+  UserRole _selectedRole = UserRole.student;
   bool _obscurePassword = true;
   bool _obscureConfirmPassword = true;
   bool _autoValidate = false;
@@ -33,6 +37,8 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
     _emailController.dispose();
     _passwordController.dispose();
     _confirmPasswordController.dispose();
+    _qualificationController.dispose();
+    _experienceController.dispose();
     super.dispose();
   }
 
@@ -47,6 +53,13 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
             _fullNameController.text.trim(),
             _emailController.text.trim(),
             _passwordController.text,
+            role: _selectedRole,
+            qualification: _selectedRole == UserRole.teacher
+                ? _qualificationController.text.trim()
+                : null,
+            experience: _selectedRole == UserRole.teacher
+                ? _experienceController.text.trim()
+                : null,
           );
     }
   }
@@ -123,14 +136,89 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                       ),
                       const SizedBox(height: 6),
                       Text(
-                        'Start your journey to landing your dream tech offer',
+                        'Register as a Student or Teacher to access ANHIRE',
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           fontSize: 13,
                           color: context.appTextSecondary,
                         ),
                       ),
-                      const SizedBox(height: 24),
+                      const SizedBox(height: 20),
+
+                      // Role Selector (Student or Teacher only - Admin is never publicly selectable)
+                      Text(
+                        'Register As',
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: context.appTextPrimary,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _RoleOptionTile(
+                              label: 'Student',
+                              subtitle: 'Instant access',
+                              icon: Icons.school_outlined,
+                              selected: _selectedRole == UserRole.student,
+                              onTap: isLoading
+                                  ? null
+                                  : () => setState(
+                                      () => _selectedRole = UserRole.student,
+                                    ),
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: _RoleOptionTile(
+                              label: 'Teacher',
+                              subtitle: 'Requires approval',
+                              icon: Icons.cast_for_education_outlined,
+                              selected: _selectedRole == UserRole.teacher,
+                              onTap: isLoading
+                                  ? null
+                                  : () => setState(
+                                      () => _selectedRole = UserRole.teacher,
+                                    ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      if (_selectedRole == UserRole.teacher) ...[
+                        const SizedBox(height: 12),
+                        Container(
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: AppColors.warning.withValues(alpha: 0.1),
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(
+                              color: AppColors.warning.withValues(alpha: 0.35),
+                            ),
+                          ),
+                          child: Row(
+                            children: [
+                              const Icon(
+                                Icons.info_outline_rounded,
+                                size: 18,
+                                color: AppColors.warning,
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Text(
+                                  'Teacher accounts require Admin approval before accessing the Teacher Dashboard.',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: context.appTextPrimary,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 20),
 
                       // Full Name Field
                       TextFormField(
@@ -308,6 +396,81 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                             ),
                         enabled: !isLoading,
                       ),
+                      if (_selectedRole == UserRole.teacher) ...[
+                        const SizedBox(height: 16),
+                        TextFormField(
+                          controller: _qualificationController,
+                          style: TextStyle(color: context.appTextPrimary),
+                          decoration: InputDecoration(
+                            labelText: 'Highest Qualification (e.g. M.Tech, PhD)',
+                            labelStyle: TextStyle(color: context.appTextMuted),
+                            prefixIcon: const Icon(
+                              Icons.workspace_premium_outlined,
+                              color: AppColors.primary,
+                            ),
+                            filled: true,
+                            fillColor: context.appSurfaceAlt,
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(12),
+                              borderSide: BorderSide(color: context.appBorder),
+                            ),
+                            enabledBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(12),
+                              borderSide: BorderSide(color: context.appBorder),
+                            ),
+                            focusedBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(12),
+                              borderSide: const BorderSide(
+                                color: AppColors.primary,
+                                width: 2,
+                              ),
+                            ),
+                          ),
+                          validator: (v) =>
+                              _selectedRole == UserRole.teacher &&
+                                  (v == null || v.trim().isEmpty)
+                              ? 'Please enter your qualification'
+                              : null,
+                          enabled: !isLoading,
+                        ),
+                        const SizedBox(height: 16),
+                        TextFormField(
+                          controller: _experienceController,
+                          style: TextStyle(color: context.appTextPrimary),
+                          decoration: InputDecoration(
+                            labelText: 'Teaching / Industry Experience',
+                            hintText: 'e.g. 5 years in Algorithms & Java',
+                            labelStyle: TextStyle(color: context.appTextMuted),
+                            prefixIcon: const Icon(
+                              Icons.work_history_outlined,
+                              color: AppColors.primary,
+                            ),
+                            filled: true,
+                            fillColor: context.appSurfaceAlt,
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(12),
+                              borderSide: BorderSide(color: context.appBorder),
+                            ),
+                            enabledBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(12),
+                              borderSide: BorderSide(color: context.appBorder),
+                            ),
+                            focusedBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(12),
+                              borderSide: const BorderSide(
+                                color: AppColors.primary,
+                                width: 2,
+                              ),
+                            ),
+                          ),
+                          validator: (v) =>
+                              _selectedRole == UserRole.teacher &&
+                                  (v == null || v.trim().isEmpty)
+                              ? 'Please enter your experience'
+                              : null,
+                          enabled: !isLoading,
+                        ),
+                      ],
                       const SizedBox(height: 24),
 
                       // Full-width SIGN UP button
@@ -376,6 +539,78 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
               ),
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _RoleOptionTile extends StatelessWidget {
+  final String label;
+  final String subtitle;
+  final IconData icon;
+  final bool selected;
+  final VoidCallback? onTap;
+
+  const _RoleOptionTile({
+    required this.label,
+    required this.subtitle,
+    required this.icon,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 160),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+        decoration: BoxDecoration(
+          color: selected
+              ? AppColors.primary.withValues(alpha: 0.1)
+              : context.appSurfaceAlt,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: selected ? AppColors.primary : context.appBorder,
+            width: selected ? 1.8 : 1.0,
+          ),
+        ),
+        child: Row(
+          children: [
+            Icon(
+              icon,
+              size: 20,
+              color: selected ? AppColors.primary : context.appTextSecondary,
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    label,
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.bold,
+                      color: selected
+                          ? AppColors.primary
+                          : context.appTextPrimary,
+                    ),
+                  ),
+                  Text(
+                    subtitle,
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: context.appTextMuted,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
       ),
     );

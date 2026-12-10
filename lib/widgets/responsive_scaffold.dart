@@ -60,6 +60,11 @@ class _ResponsiveScaffoldState extends State<ResponsiveScaffold> {
 
   bool _isRoadmapActive(String path) => path.startsWith('/roadmap');
 
+  bool _isClassesActive(String path) =>
+      path.startsWith('/classes') || path.startsWith('/classroom');
+
+  bool _isProgressActive(String path) => path.startsWith('/student/progress');
+
   int _calculateMobileSelectedIndex(String path) {
     if (_isDashboardActive(path)) return 0;
     if (_isPracticeActive(path)) return 1;
@@ -372,6 +377,7 @@ class _ResponsiveScaffoldState extends State<ResponsiveScaffold> {
         await container.read(authRepositoryProvider).signOut();
       } catch (_) {}
       container.invalidate(authStateProvider);
+      container.invalidate(appUserProvider);
       container.invalidate(profileProvider);
       if (context.mounted) {
         context.go('/login');
@@ -553,6 +559,22 @@ class _ResponsiveScaffoldState extends State<ResponsiveScaffold> {
                   isActive: _isRoadmapActive(path),
                   onTap: () => context.go('/roadmap'),
                 ),
+                const SizedBox(width: 4),
+                _TopNavItem(
+                  icon: Icons.cast_for_education_outlined,
+                  activeIcon: Icons.cast_for_education,
+                  label: 'Classes',
+                  isActive: _isClassesActive(path),
+                  onTap: () => context.go('/classes'),
+                ),
+                const SizedBox(width: 4),
+                _TopNavItem(
+                  icon: Icons.fact_check_outlined,
+                  activeIcon: Icons.fact_check,
+                  label: 'Results',
+                  isActive: _isProgressActive(path),
+                  onTap: () => context.go('/student/progress'),
+                ),
               ],
             ),
             const Spacer(),
@@ -694,6 +716,24 @@ class _ResponsiveScaffoldState extends State<ResponsiveScaffold> {
                     label: 'Learning Roadmap',
                     isActive: isRoadmap,
                     onTap: () => navigate('/roadmap'),
+                  ),
+                  const SizedBox(height: 4),
+
+                  _DrawerNavItem(
+                    icon: Icons.cast_for_education_outlined,
+                    activeIcon: Icons.cast_for_education,
+                    label: 'My Subjects & Classes',
+                    isActive: _isClassesActive(path),
+                    onTap: () => navigate('/classes'),
+                  ),
+                  const SizedBox(height: 4),
+
+                  _DrawerNavItem(
+                    icon: Icons.fact_check_outlined,
+                    activeIcon: Icons.fact_check,
+                    label: 'Attendance & Results',
+                    isActive: _isProgressActive(path),
+                    onTap: () => navigate('/student/progress'),
                   ),
                   const SizedBox(height: 12),
 
@@ -1257,6 +1297,20 @@ class _SearchDialogState extends State<_SearchDialog> {
       path: '/interviews',
       icon: Icons.video_call_rounded,
       color: AppColors.interviews,
+    ),
+    _SearchDestination(
+      title: 'My Subjects & Live Classes',
+      subtitle: 'Enrolled subjects, teachers & live classroom sessions',
+      path: '/classes',
+      icon: Icons.cast_for_education_rounded,
+      color: AppColors.primary,
+    ),
+    _SearchDestination(
+      title: 'Attendance & Results',
+      subtitle: 'Class attendance logs, aptitude & coding progress',
+      path: '/student/progress',
+      icon: Icons.fact_check_rounded,
+      color: AppColors.info,
     ),
     _SearchDestination(
       title: 'Learning Roadmap',

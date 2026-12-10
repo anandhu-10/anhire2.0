@@ -119,7 +119,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       ),
                       const SizedBox(height: 6),
                       Text(
-                        'Sign in to continue your placement preparation',
+                        'Sign in to your Student, Teacher, or Admin portal',
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           fontSize: 13,
@@ -321,7 +321,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           Text(
-                            'New student? ',
+                            'New to ANHIRE? ',
                             style: TextStyle(
                               color: context.appTextSecondary,
                               fontSize: 14,

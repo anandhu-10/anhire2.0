@@ -1,50 +1,288 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+
+    // -------------------------------------------------------------------------
+    // TRUSTED ROLE & STATUS HELPERS
+    // -------------------------------------------------------------------------
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function userExists() {
+      return isSignedIn() &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    function userData() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function isAdmin() {
+      return userExists() &&
+        userData().role == 'admin' &&
+        userData().status == 'active';
+    }
+
+    function isApprovedTeacher() {
+      return userExists() &&
+        userData().role == 'teacher' &&
+        (userData().status == 'approved' || userData().status == 'active');
+    }
+
+    function isActiveStudent() {
+      return userExists() &&
+        userData().role == 'student' &&
+        (userData().status == 'active' || !('status' in userData()));
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isAssignedTeacher(subjectId) {
+      return isApprovedTeacher() &&
+        exists(/databases/$(database)/documents/subjects/$(subjectId)) &&
+        request.auth.uid in get(/databases/$(database)/documents/subjects/$(subjectId)).data.teacherIds;
+    }
+
+    function isEnrolledStudent(subjectId) {
+      return isActiveStudent() &&
+        exists(/databases/$(database)/documents/enrollments/$(subjectId + '_' + request.auth.uid)) &&
+        get(/databases/$(database)/documents/enrollments/$(subjectId + '_' + request.auth.uid)).data.status == 'active';
+    }
+
+    // -------------------------------------------------------------------------
+    // USERS
+    // -------------------------------------------------------------------------
     match /users/{userId} {
-      allow read, write: if request.auth != null && request.auth.uid == userId;
+      // Owners read their own doc; Admins read all; Approved teachers read students only.
+      allow read: if isOwner(userId) ||
+        isAdmin() ||
+        (isApprovedTeacher() && resource.data.role == 'student');
+
+      // Self-registration: ONLY 'student' (active) or 'teacher' (pending).
+      // Never allow creating 'admin' or self-approving a teacher.
+      allow create: if isOwner(userId) &&
+        request.resource.data.uid == userId &&
+        (
+          (request.resource.data.role == 'student' && request.resource.data.status == 'active') ||
+          (request.resource.data.role == 'teacher' && request.resource.data.status == 'pending')
+        );
+
+      // Users cannot modify their own role, status, uid, approvedBy, or approvedAt.
+      // Admins can manage other users' status/permissions, but never alter their own role/status to self-promote.
+      allow update: if (
+          isOwner(userId) &&
+          !request.resource.data.diff(resource.data).affectedKeys()
+            .hasAny(['role', 'status', 'uid', 'approvedBy', 'approvedAt', 'permissions'])
+        ) || (
+          isAdmin() &&
+          userId != request.auth.uid &&
+          !request.resource.data.diff(resource.data).affectedKeys().hasAny(['uid', 'role'])
+        );
+
+      allow delete: if false;
     }
+
+    // -------------------------------------------------------------------------
+    // TEACHER APPROVAL REQUESTS
+    // -------------------------------------------------------------------------
+    match /teacher_requests/{teacherId} {
+      allow read: if isOwner(teacherId) || isAdmin();
+      allow create: if isOwner(teacherId) &&
+        request.resource.data.teacherId == teacherId &&
+        request.resource.data.status == 'pending';
+      allow update: if isAdmin();
+      allow delete: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // STUDENT PROFILES
+    // -------------------------------------------------------------------------
     match /profiles/{profileId} {
-      allow read, write: if request.auth != null && request.auth.uid == profileId;
+      allow read: if isOwner(profileId) || isAdmin() || isApprovedTeacher();
+      allow write: if isOwner(profileId) || isAdmin();
     }
+
+    // -------------------------------------------------------------------------
+    // SUBJECTS & ENROLLMENTS
+    // -------------------------------------------------------------------------
+    match /subjects/{subjectId} {
+      allow read: if isAdmin() || isApprovedTeacher() || isActiveStudent();
+      allow create, update, delete: if isAdmin();
+    }
+
+    match /enrollments/{enrollmentId} {
+      allow read: if isAdmin() ||
+        (isSignedIn() && resource.data.studentId == request.auth.uid) ||
+        isApprovedTeacher();
+      allow create, update, delete: if isAdmin();
+    }
+
+    // -------------------------------------------------------------------------
+    // LIVE CLASSES, PARTICIPANTS & CHAT
+    // -------------------------------------------------------------------------
+    match /classes/{classId} {
+      allow read: if isAdmin() ||
+        (isApprovedTeacher() && resource.data.teacherId == request.auth.uid) ||
+        isEnrolledStudent(resource.data.subjectId);
+
+      allow create: if isAdmin() || (
+        isApprovedTeacher() &&
+        request.resource.data.teacherId == request.auth.uid &&
+        isAssignedTeacher(request.resource.data.subjectId)
+      );
+
+      allow update: if isAdmin() || (
+        isApprovedTeacher() &&
+        resource.data.teacherId == request.auth.uid &&
+        request.resource.data.teacherId == resource.data.teacherId
+      );
+
+      allow delete: if isAdmin() || (
+        isApprovedTeacher() &&
+        resource.data.teacherId == request.auth.uid
+      );
+
+      match /messages/{messageId} {
+        allow read: if isAdmin() ||
+          (isApprovedTeacher() && get(/databases/$(database)/documents/classes/$(classId)).data.teacherId == request.auth.uid) ||
+          isEnrolledStudent(get(/databases/$(database)/documents/classes/$(classId)).data.subjectId);
+
+        allow create: if isSignedIn() &&
+          request.resource.data.senderId == request.auth.uid && (
+            isAdmin() ||
+            (isApprovedTeacher() && get(/databases/$(database)/documents/classes/$(classId)).data.teacherId == request.auth.uid) ||
+            isEnrolledStudent(get(/databases/$(database)/documents/classes/$(classId)).data.subjectId)
+          );
+
+        allow update, delete: if isAdmin();
+      }
+
+      match /participants/{participantId} {
+        allow read: if isAdmin() ||
+          (isApprovedTeacher() && get(/databases/$(database)/documents/classes/$(classId)).data.teacherId == request.auth.uid) ||
+          isEnrolledStudent(get(/databases/$(database)/documents/classes/$(classId)).data.subjectId);
+
+        // Joining / capacity enforcement is handled by trusted Cloud Functions,
+        // while teachers can toggle participant mute/camera permissions.
+        allow update: if isAdmin() ||
+          (isApprovedTeacher() && get(/databases/$(database)/documents/classes/$(classId)).data.teacherId == request.auth.uid) ||
+          (isOwner(participantId) && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['uid', 'role', 'canSpeak']));
+
+        allow create, delete: if isAdmin();
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // ATTENDANCE
+    // -------------------------------------------------------------------------
+    match /attendance/{attendanceId} {
+      allow read: if isAdmin() ||
+        (isSignedIn() && resource.data.studentId == request.auth.uid) ||
+        (isApprovedTeacher() && resource.data.teacherId == request.auth.uid);
+
+      // Written by trusted Cloud Functions (Admin SDK).
+      allow create, update, delete: if isAdmin();
+    }
+
+    // -------------------------------------------------------------------------
+    // QUESTION PAPERS & QUESTION BANK
+    // -------------------------------------------------------------------------
+    match /question_papers/{paperId} {
+      allow read: if isAdmin() ||
+        (isApprovedTeacher() && resource.data.teacherId == request.auth.uid);
+
+      allow create: if isAdmin() || (
+        isApprovedTeacher() &&
+        request.resource.data.teacherId == request.auth.uid &&
+        request.resource.data.status in ['draft', 'pending_approval'] &&
+        isAssignedTeacher(request.resource.data.subjectId)
+      );
+
+      allow update: if isAdmin() || (
+        isApprovedTeacher() &&
+        resource.data.teacherId == request.auth.uid &&
+        request.resource.data.status in ['draft', 'pending_approval']
+      );
+
+      allow delete: if isAdmin() ||
+        (isApprovedTeacher() && resource.data.teacherId == request.auth.uid && resource.data.status == 'draft');
+    }
+
+    match /question_bank/{questionId} {
+      allow read: if isAdmin() ||
+        (isApprovedTeacher() && (resource.data.teacherId == request.auth.uid || resource.data.status == 'published')) ||
+        (isActiveStudent() && resource.data.status == 'published');
+
+      // Teachers can never auto-publish or self-approve questions.
+      allow create: if isAdmin() || (
+        isApprovedTeacher() &&
+        request.resource.data.teacherId == request.auth.uid &&
+        request.resource.data.status in ['draft', 'pending_approval'] &&
+        isAssignedTeacher(request.resource.data.subjectId)
+      );
+
+      allow update: if isAdmin() || (
+        isApprovedTeacher() &&
+        resource.data.teacherId == request.auth.uid &&
+        request.resource.data.status in ['draft', 'pending_approval']
+      );
+
+      allow delete: if isAdmin() ||
+        (isApprovedTeacher() && resource.data.teacherId == request.auth.uid && resource.data.status == 'draft');
+    }
+
+    // -------------------------------------------------------------------------
+    // EXISTING STUDENT PLACEMENT MODULES (PRESERVED & HARDENED)
+    // -------------------------------------------------------------------------
     match /resume_reports/{reportId} {
-      allow read: if request.auth != null && resource.data.uid == request.auth.uid;
-      allow create: if request.auth != null && request.resource.data.uid == request.auth.uid;
+      allow read: if (isSignedIn() && resource.data.uid == request.auth.uid) || isAdmin();
+      allow create: if isSignedIn() && request.resource.data.uid == request.auth.uid;
       allow update, delete: if false;
     }
+
     match /coding_problems/{problemId} {
-      allow read: if request.auth != null;
-      allow write: if request.auth != null;
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
     }
+
     match /coding_submissions/{submissionId} {
-      allow read: if request.auth != null && resource.data.uid == request.auth.uid;
-      allow create: if request.auth != null && request.resource.data.uid == request.auth.uid;
+      allow read: if (isSignedIn() && resource.data.uid == request.auth.uid) || isAdmin() || isApprovedTeacher();
+      allow create: if isSignedIn() && request.resource.data.uid == request.auth.uid;
       allow update, delete: if false;
     }
+
     match /aptitude_problems/{problemId} {
-      allow read: if request.auth != null;
-      allow write: if request.auth != null;
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
     }
+
     match /aptitude_results/{resultId} {
-      allow read: if request.auth != null && resource.data.uid == request.auth.uid;
-      allow create: if request.auth != null && request.resource.data.uid == request.auth.uid;
+      allow read: if (isSignedIn() && resource.data.uid == request.auth.uid) || isAdmin() || isApprovedTeacher();
+      allow create: if isSignedIn() && request.resource.data.uid == request.auth.uid;
       allow update, delete: if false;
     }
+
     match /interview_results/{sessionId} {
-      allow read: if request.auth != null && resource.data.uid == request.auth.uid;
-      allow create: if request.auth != null && request.resource.data.uid == request.auth.uid;
+      allow read: if (isSignedIn() && resource.data.uid == request.auth.uid) || isAdmin();
+      allow create: if isSignedIn() && request.resource.data.uid == request.auth.uid;
       allow update, delete: if false;
     }
+
     match /roadmaps/{roadmapId} {
-      allow read, write: if request.auth != null && request.auth.uid == roadmapId;
+      allow read, write: if isOwner(roadmapId);
     }
+
     match /user_points/{uid} {
-      allow read: if request.auth != null;
-      allow write: if request.auth != null && request.auth.uid == uid;
+      allow read: if isSignedIn();
+      allow write: if isOwner(uid);
     }
+
     match /user_badges/{uid} {
-      allow read: if request.auth != null;
-      allow write: if request.auth != null && request.auth.uid == uid;
+      allow read: if isSignedIn();
+      allow write: if isOwner(uid);
     }
   }
 }

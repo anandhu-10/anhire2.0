@@ -23,33 +23,6 @@ class ProfileScreen extends ConsumerStatefulWidget {
 }
 
 class _ProfileScreenState extends ConsumerState<ProfileScreen> {
-  int _logoTapCount = 0;
-  DateTime? _firstTapTime;
-
-  void _onLogoTapped(BuildContext context) {
-    final now = DateTime.now();
-    if (_firstTapTime == null ||
-        now.difference(_firstTapTime!).inMilliseconds > 3000) {
-      _firstTapTime = now;
-      _logoTapCount = 1;
-    } else {
-      _logoTapCount++;
-    }
-
-    if (_logoTapCount >= 5) {
-      _logoTapCount = 0;
-      _firstTapTime = null;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('⚡ Admin Importer Mode Unlocked!'),
-          backgroundColor: AppColors.accentPurple,
-          duration: Duration(seconds: 2),
-        ),
-      );
-      context.go('/admin/importer');
-    }
-  }
-
   Future<void> _uploadAndAnalyzeResume(
     BuildContext context,
     WidgetRef ref,
@@ -191,29 +164,26 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         backgroundColor: context.appRootBg,
         elevation: 0,
         scrolledUnderElevation: 0,
-        title: GestureDetector(
-          onTap: () => _onLogoTapped(context),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Text(
-                'ANHIRE',
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  letterSpacing: 1.2,
-                  color: AppColors.primary,
-                ),
+        title: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text(
+              'ANHIRE',
+              style: TextStyle(
+                fontWeight: FontWeight.bold,
+                letterSpacing: 1.2,
+                color: AppColors.primary,
               ),
-              const SizedBox(width: 6),
-              Text(
-                'Profile',
-                style: TextStyle(
-                  fontWeight: FontWeight.w600,
-                  color: context.appTextPrimary,
-                ),
+            ),
+            const SizedBox(width: 6),
+            Text(
+              'Profile',
+              style: TextStyle(
+                fontWeight: FontWeight.w600,
+                color: context.appTextPrimary,
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
       body: profileState.when(

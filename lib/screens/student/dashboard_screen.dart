@@ -6,6 +6,9 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../../core/constants.dart';
 import '../../core/constants/app_colors.dart';
+import '../../core/models/portal_models.dart';
+import '../../core/widgets/portal_scaffold.dart';
+import '../../features/student/providers/student_portal_provider.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/user_provider.dart';
 import '../../providers/resume_provider.dart';
@@ -25,7 +28,11 @@ class DashboardScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final user = ref.watch(authStateProvider).value;
+    final appUser = ref.watch(appUserProvider).value;
     final profileState = ref.watch(profileProvider);
+    final enrolledSubjects = ref.watch(enrolledSubjectsProvider).value ?? [];
+    final studentClasses = ref.watch(studentClassesProvider).value ?? [];
+    final studentAttendance = ref.watch(studentAttendanceProvider).value ?? [];
     final latestReport = ref.watch(latestResumeReportProvider).value;
     final submissionsState = ref.watch(userSubmissionsProvider);
     final codingProblemsState = ref.watch(codingProblemsProvider);
@@ -106,15 +113,30 @@ class DashboardScreen extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 // =============================================================
-                // 1. DASHBOARD HERO SECTION (NO time greeting, NO user name)
+                // 1. DASHBOARD HERO SECTION + STUDENT WELCOME & PORTAL SUMMARY
                 // =============================================================
                 _buildHeroSection(
                   context,
                   ref: ref,
                   userId: userId,
+                  studentName: profileState.value?.fullName.isNotEmpty == true
+                      ? profileState.value!.fullName
+                      : (appUser?.name ?? user?.displayName ?? 'Student'),
+                  profileSubtitle: profileState.value != null
+                      ? '${profileState.value!.branch} • ${profileState.value!.targetSemester} • ${profileState.value!.preferredRole}'
+                      : (appUser?.email ?? ''),
                   isDark: isDark,
                   isCompact: isCompact,
                   now: now,
+                ),
+                const SizedBox(height: 20),
+
+                // Student Portal Overview: Live Classes, Enrolled Subjects & Attendance
+                _buildStudentPortalOverview(
+                  context,
+                  enrolledSubjects: enrolledSubjects,
+                  studentClasses: studentClasses,
+                  attendance: studentAttendance,
                 ),
                 const SizedBox(height: 20),
 
@@ -416,6 +438,8 @@ class DashboardScreen extends ConsumerWidget {
     BuildContext context, {
     required WidgetRef ref,
     required String userId,
+    required String studentName,
+    required String profileSubtitle,
     required bool isDark,
     required bool isCompact,
     required DateTime now,
@@ -536,9 +560,9 @@ class DashboardScreen extends ConsumerWidget {
           ),
           const SizedBox(height: 18),
 
-          // Heading: "Your Placement Journey" (Exact prompt specification)
+          // Heading: Student Welcome + Placement Journey
           Text(
-            'Your Placement Journey',
+            'Welcome back, $studentName',
             style: GoogleFonts.inter(
               fontSize: isCompact ? 24 : 28,
               fontWeight: FontWeight.w800,
@@ -548,13 +572,24 @@ class DashboardScreen extends ConsumerWidget {
                   : AppColors.textLightPrimary,
             ),
           ),
+          if (profileSubtitle.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Text(
+              profileSubtitle,
+              style: GoogleFonts.inter(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                color: AppColors.primary,
+              ),
+            ),
+          ],
           const SizedBox(height: 6),
 
-          // Subtitle (Exact prompt specification)
+          // Subtitle
           ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 680),
             child: Text(
-              'Track your progress, sharpen your skills, and prepare for your dream career.',
+              'Track your classes, attendance, aptitude tests, coding practice, and interview preparation.',
               style: GoogleFonts.inter(
                 fontSize: 14,
                 height: 1.45,
@@ -566,9 +601,9 @@ class DashboardScreen extends ConsumerWidget {
           ),
           const SizedBox(height: 22),
 
-          // Primary Actions: "Continue Practice" & "View Roadmap"
+          // Primary Actions: Practice, Aptitude, Interviews, Classes & Roadmap
           Wrap(
-            spacing: 12,
+            spacing: 10,
             runSpacing: 10,
             children: [
               ElevatedButton.icon(
@@ -576,7 +611,7 @@ class DashboardScreen extends ConsumerWidget {
                   backgroundColor: AppColors.primary,
                   foregroundColor: Colors.white,
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 22,
+                    horizontal: 20,
                     vertical: 12,
                   ),
                   elevation: 0,
@@ -585,14 +620,29 @@ class DashboardScreen extends ConsumerWidget {
                   ),
                 ),
                 onPressed: () => context.go('/coding-problems'),
-                icon: const Icon(Icons.play_arrow_rounded, size: 18),
+                icon: const Icon(Icons.terminal_rounded, size: 18),
                 label: Text(
-                  'Continue Practice',
+                  'Coding Practice',
                   style: GoogleFonts.inter(
                     fontWeight: FontWeight.w700,
                     fontSize: 13,
                   ),
                 ),
+              ),
+              OutlinedButton.icon(
+                onPressed: () => context.go('/aptitude'),
+                icon: const Icon(Icons.psychology_outlined, size: 18),
+                label: const Text('Aptitude Test'),
+              ),
+              OutlinedButton.icon(
+                onPressed: () => context.go('/interviews'),
+                icon: const Icon(Icons.video_call_outlined, size: 18),
+                label: const Text('Interview Prep'),
+              ),
+              OutlinedButton.icon(
+                onPressed: () => context.go('/classes'),
+                icon: const Icon(Icons.cast_for_education_outlined, size: 18),
+                label: const Text('My Classes'),
               ),
               OutlinedButton.icon(
                 style: OutlinedButton.styleFrom(
@@ -606,7 +656,7 @@ class DashboardScreen extends ConsumerWidget {
                     width: 1.2,
                   ),
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 20,
+                    horizontal: 18,
                     vertical: 12,
                   ),
                   shape: RoundedRectangleBorder(
@@ -1609,6 +1659,225 @@ class DashboardScreen extends ConsumerWidget {
           ),
         ),
         ?statusBadge,
+      ],
+    );
+  }
+
+  Widget _buildStudentPortalOverview(
+    BuildContext context, {
+    required List<SubjectModel> enrolledSubjects,
+    required List<ClassSessionModel> studentClasses,
+    required List<AttendanceModel> attendance,
+  }) {
+    final liveClasses = studentClasses.where((c) => c.isLive).toList();
+    final upcomingClasses = studentClasses.where((c) => c.isScheduled).toList();
+    final completedClasses =
+        studentClasses.where((c) => c.isCompleted).toList();
+    final attendancePct = completedClasses.isNotEmpty
+        ? ((attendance.length / completedClasses.length) * 100)
+            .clamp(0, 100)
+            .round()
+        : (attendance.isNotEmpty ? 100 : 0);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (liveClasses.isNotEmpty) ...[
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: AppColors.error.withValues(alpha: 0.08),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: AppColors.error.withValues(alpha: 0.4)),
+            ),
+            child: Row(
+              children: [
+                const Icon(Icons.sensors_rounded, color: AppColors.error),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Live Now: ${liveClasses.first.title}',
+                        style: GoogleFonts.inter(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 14,
+                          color: context.appTextPrimary,
+                        ),
+                      ),
+                      Text(
+                        '${liveClasses.first.subjectName} • Teacher: ${liveClasses.first.teacherName}',
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          color: context.appTextSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                ElevatedButton.icon(
+                  onPressed: liveClasses.first.isFull
+                      ? null
+                      : () => context.go('/classroom/${liveClasses.first.classId}'),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.primary,
+                    foregroundColor: Colors.white,
+                  ),
+                  icon: const Icon(Icons.videocam_rounded, size: 18),
+                  label: Text(liveClasses.first.isFull ? 'Full' : 'Join Class'),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+        ],
+        ResponsiveGrid(
+          minItemWidth: 260,
+          spacing: 14,
+          children: [
+            AppCard(
+              onTap: () => context.go('/classes'),
+              child: Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: AppColors.primary.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: const Icon(
+                      Icons.menu_book_rounded,
+                      color: AppColors.primary,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          '${enrolledSubjects.length} Enrolled Subjects',
+                          style: GoogleFonts.inter(
+                            fontWeight: FontWeight.w700,
+                            fontSize: 14,
+                            color: context.appTextPrimary,
+                          ),
+                        ),
+                        Text(
+                          enrolledSubjects.isEmpty
+                              ? 'View subjects & schedules'
+                              : enrolledSubjects
+                                  .take(2)
+                                  .map((s) => s.subjectName)
+                                  .join(', '),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: context.appTextSecondary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const Icon(Icons.chevron_right_rounded),
+                ],
+              ),
+            ),
+            AppCard(
+              onTap: () => context.go('/classes'),
+              child: Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: AppColors.info.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: const Icon(
+                      Icons.event_available_rounded,
+                      color: AppColors.info,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          '${upcomingClasses.length} Upcoming • ${liveClasses.length} Live',
+                          style: GoogleFonts.inter(
+                            fontWeight: FontWeight.w700,
+                            fontSize: 14,
+                            color: context.appTextPrimary,
+                          ),
+                        ),
+                        Text(
+                          upcomingClasses.isNotEmpty
+                              ? 'Next: ${upcomingClasses.first.title}'
+                              : 'No upcoming classes scheduled',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: context.appTextSecondary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const Icon(Icons.chevron_right_rounded),
+                ],
+              ),
+            ),
+            AppCard(
+              onTap: () => context.go('/student/progress'),
+              child: Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: AppColors.success.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: const Icon(
+                      Icons.fact_check_outlined,
+                      color: AppColors.success,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Attendance: $attendancePct%',
+                          style: GoogleFonts.inter(
+                            fontWeight: FontWeight.w700,
+                            fontSize: 14,
+                            color: context.appTextPrimary,
+                          ),
+                        ),
+                        Text(
+                          '${attendance.length} attended • View results',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: context.appTextSecondary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const Icon(Icons.chevron_right_rounded),
+                ],
+              ),
+            ),
+          ],
+        ),
       ],
     );
   }
