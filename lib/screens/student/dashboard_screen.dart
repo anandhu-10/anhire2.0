@@ -7,7 +7,6 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../core/constants.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/models/portal_models.dart';
-import '../../core/widgets/portal_scaffold.dart';
 import '../../features/student/providers/student_portal_provider.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/user_provider.dart';
