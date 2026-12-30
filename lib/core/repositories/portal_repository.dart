@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../config/admin_config.dart';
@@ -249,12 +250,28 @@ class PortalRepository {
     required String subjectId,
   }) async {
     final docId = '${subjectId}_$studentId';
-    await _firestore.collection('enrollments').doc(docId).set({
+    final batch = _firestore.batch();
+    batch.set(_firestore.collection('enrollments').doc(docId), {
       'studentId': studentId,
       'subjectId': subjectId,
       'status': 'active',
       'enrolledAt': FieldValue.serverTimestamp(),
     });
+    batch.set(
+      _firestore.collection('subjects').doc(subjectId),
+      {'studentIds': FieldValue.arrayUnion([studentId])},
+      SetOptions(merge: true),
+    );
+    final classesSnap = await _firestore
+        .collection('classes')
+        .where('subjectId', isEqualTo: subjectId)
+        .get();
+    for (final c in classesSnap.docs) {
+      batch.update(c.reference, {
+        'studentIds': FieldValue.arrayUnion([studentId]),
+      });
+    }
+    await batch.commit();
   }
 
   Future<void> removeEnrollment({
@@ -262,7 +279,23 @@ class PortalRepository {
     required String subjectId,
   }) async {
     final docId = '${subjectId}_$studentId';
-    await _firestore.collection('enrollments').doc(docId).delete();
+    final batch = _firestore.batch();
+    batch.delete(_firestore.collection('enrollments').doc(docId));
+    batch.set(
+      _firestore.collection('subjects').doc(subjectId),
+      {'studentIds': FieldValue.arrayRemove([studentId])},
+      SetOptions(merge: true),
+    );
+    final classesSnap = await _firestore
+        .collection('classes')
+        .where('subjectId', isEqualTo: subjectId)
+        .get();
+    for (final c in classesSnap.docs) {
+      batch.update(c.reference, {
+        'studentIds': FieldValue.arrayRemove([studentId]),
+      });
+    }
+    await batch.commit();
   }
 
   // ===========================================================================
@@ -277,6 +310,82 @@ class PortalRepository {
       list.sort((a, b) => a.scheduledAt.compareTo(b.scheduledAt));
       return list;
     });
+  }
+
+  /// Streams only classes authorized for [studentId] using security-rule-safe
+  /// filtered queries (never an unfiltered collection read).
+  Stream<List<ClassSessionModel>> streamStudentClasses({
+    required String studentId,
+    required List<String> enrolledSubjectIds,
+  }) {
+    if (studentId.isEmpty) return Stream.value([]);
+
+    final uniqueSubjectIds = enrolledSubjectIds.toSet().toList();
+    final controller = StreamController<List<ClassSessionModel>>();
+    final Map<String, Map<String, ClassSessionModel>> buckets = {};
+    final List<StreamSubscription<QuerySnapshot<Map<String, dynamic>>>> subs =
+        [];
+
+    void emitMerged() {
+      if (controller.isClosed) return;
+      final merged = <String, ClassSessionModel>{};
+      for (final bucket in buckets.values) {
+        merged.addAll(bucket);
+      }
+      final list = merged.values.toList()
+        ..sort((a, b) => a.scheduledAt.compareTo(b.scheduledAt));
+      controller.add(list);
+    }
+
+    void listenQuery(
+      String key,
+      Query<Map<String, dynamic>> query, {
+      bool fatalOnError = false,
+    }) {
+      final sub = query.snapshots().listen(
+        (snap) {
+          buckets[key] = {
+            for (final d in snap.docs)
+              d.id: ClassSessionModel.fromMap(d.data(), d.id),
+          };
+          emitMerged();
+        },
+        onError: (Object err, StackTrace st) {
+          if (fatalOnError && !controller.isClosed) {
+            controller.addError(err, st);
+          }
+        },
+      );
+      subs.add(sub);
+    }
+
+    // 1. Primary security-rule-guaranteed query on studentIds array
+    listenQuery(
+      'direct_$studentId',
+      _firestore
+          .collection('classes')
+          .where('studentIds', arrayContains: studentId),
+      fatalOnError: true,
+    );
+
+    // 2. Subject-filtered queries for enrolled subjects (backward compatibility)
+    for (final subjId in uniqueSubjectIds) {
+      listenQuery(
+        'subject_$subjId',
+        _firestore
+            .collection('classes')
+            .where('subjectId', isEqualTo: subjId),
+      );
+    }
+
+    controller.onCancel = () async {
+      for (final s in subs) {
+        await s.cancel();
+      }
+      await controller.close();
+    };
+
+    return controller.stream;
   }
 
   Stream<List<ClassSessionModel>> streamTeacherClasses(String teacherId) {
@@ -307,8 +416,30 @@ class PortalRepository {
     final meetingId = session.meetingId.isNotEmpty
         ? session.meetingId
         : 'anhire-class-${docRef.id}';
+
+    // Populate enrolled studentIds so students can query authorized classes cleanly
+    List<String> studentIds = session.studentIds;
+    if (studentIds.isEmpty && session.subjectId.isNotEmpty) {
+      try {
+        final enrollSnap = await _firestore
+            .collection('enrollments')
+            .where('subjectId', isEqualTo: session.subjectId)
+            .get();
+        studentIds = enrollSnap.docs
+            .where((d) => d.data()['status'] == 'active')
+            .map((d) => d.data()['studentId']?.toString() ?? '')
+            .where((id) => id.isNotEmpty)
+            .toSet()
+            .toList();
+      } catch (_) {}
+    }
+
     final payload = session
-        .copyWith(classId: docRef.id, meetingId: meetingId)
+        .copyWith(
+          classId: docRef.id,
+          meetingId: meetingId,
+          studentIds: studentIds,
+        )
         .toMap();
     await docRef.set(payload, SetOptions(merge: true));
     return docRef.id;

@@ -128,25 +128,29 @@ class _PortalScaffoldState extends ConsumerState<PortalScaffold> {
       body: Row(
         children: [
           if (isDesktop)
-            Container(
+            SizedBox(
               width: 260,
-              decoration: BoxDecoration(
+              child: Material(
                 color: context.appSurface,
-                border: Border(
-                  right: BorderSide(color: context.appBorder, width: 1),
+                child: Container(
+                  decoration: BoxDecoration(
+                    border: Border(
+                      right: BorderSide(color: context.appBorder, width: 1),
+                    ),
+                  ),
+                  child: _SidebarContent(
+                    portalTitle: widget.portalTitle,
+                    portalAccent: widget.portalAccent,
+                    navItems: widget.navItems,
+                    currentPath: path,
+                    isItemActive: _isItemActive,
+                    userName: appUser?.name ?? 'User',
+                    userEmail: appUser?.email ?? '',
+                    roleLabel: appUser?.role.label ?? '',
+                    onNavigate: (route) => context.go(route),
+                    onLogout: () => _confirmLogout(context),
+                  ),
                 ),
-              ),
-              child: _SidebarContent(
-                portalTitle: widget.portalTitle,
-                portalAccent: widget.portalAccent,
-                navItems: widget.navItems,
-                currentPath: path,
-                isItemActive: _isItemActive,
-                userName: appUser?.name ?? 'User',
-                userEmail: appUser?.email ?? '',
-                roleLabel: appUser?.role.label ?? '',
-                onNavigate: (route) => context.go(route),
-                onLogout: () => _confirmLogout(context),
               ),
             ),
           Expanded(
@@ -154,7 +158,9 @@ class _PortalScaffoldState extends ConsumerState<PortalScaffold> {
               children: [
                 Container(
                   height: 64,
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  padding: EdgeInsets.symmetric(
+                    horizontal: width < 600 ? 12 : 20,
+                  ),
                   decoration: BoxDecoration(
                     color: context.appSurface,
                     border: Border(
@@ -169,23 +175,27 @@ class _PortalScaffoldState extends ConsumerState<PortalScaffold> {
                           onPressed: () =>
                               _scaffoldKey.currentState?.openDrawer(),
                         ),
-                        const SizedBox(width: 8),
+                        const SizedBox(width: 4),
                       ],
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: widget.portalAccent.withValues(alpha: 0.12),
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Text(
-                          widget.portalTitle,
-                          style: GoogleFonts.inter(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w700,
-                            color: widget.portalAccent,
+                      Flexible(
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: widget.portalAccent.withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Text(
+                            widget.portalTitle,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: GoogleFonts.inter(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
+                              color: widget.portalAccent,
+                            ),
                           ),
                         ),
                       ),
@@ -210,28 +220,40 @@ class _PortalScaffoldState extends ConsumerState<PortalScaffold> {
                               );
                         },
                       ),
-                      const SizedBox(width: 6),
+                      if (width >= 420) const SizedBox(width: 4),
                       IconButton(
                         tooltip: 'Settings',
                         icon: const Icon(Icons.settings_outlined, size: 20),
                         onPressed: () => context.go('/settings'),
                       ),
-                      const SizedBox(width: 6),
-                      OutlinedButton.icon(
-                        onPressed: () => _confirmLogout(context),
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: AppColors.error,
-                          side: BorderSide(
-                            color: AppColors.error.withValues(alpha: 0.35),
+                      if (isDesktop) ...[
+                        const SizedBox(width: 6),
+                        OutlinedButton.icon(
+                          onPressed: () => _confirmLogout(context),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: AppColors.error,
+                            side: BorderSide(
+                              color: AppColors.error.withValues(alpha: 0.35),
+                            ),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 8,
+                            ),
                           ),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 8,
-                          ),
+                          icon: const Icon(Icons.logout_rounded, size: 16),
+                          label: const Text('Sign Out'),
                         ),
-                        icon: const Icon(Icons.logout_rounded, size: 16),
-                        label: Text(isDesktop ? 'Sign Out' : ''),
-                      ),
+                      ] else ...[
+                        IconButton(
+                          tooltip: 'Sign Out',
+                          icon: const Icon(
+                            Icons.logout_rounded,
+                            size: 20,
+                            color: AppColors.error,
+                          ),
+                          onPressed: () => _confirmLogout(context),
+                        ),
+                      ],
                     ],
                   ),
                 ),

@@ -33,27 +33,34 @@ class TeacherDashboardScreen extends ConsumerWidget {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
+        insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
         title: const Text('Update Teacher Profile'),
-        content: SizedBox(
-          width: 420,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: nameCtrl,
-                decoration: const InputDecoration(labelText: 'Full Name'),
+        content: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 420),
+          child: SizedBox(
+            width: double.maxFinite,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TextField(
+                    controller: nameCtrl,
+                    decoration: const InputDecoration(labelText: 'Full Name'),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: qualCtrl,
+                    decoration:
+                        const InputDecoration(labelText: 'Qualification'),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: expCtrl,
+                    decoration: const InputDecoration(labelText: 'Experience'),
+                  ),
+                ],
               ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: qualCtrl,
-                decoration: const InputDecoration(labelText: 'Qualification'),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: expCtrl,
-                decoration: const InputDecoration(labelText: 'Experience'),
-              ),
-            ],
+            ),
           ),
         ),
         actions: [
@@ -122,8 +129,10 @@ class TeacherDashboardScreen extends ConsumerWidget {
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Row(
-                            mainAxisSize: MainAxisSize.min,
+                          Wrap(
+                            spacing: 10,
+                            runSpacing: 6,
+                            crossAxisAlignment: WrapCrossAlignment.center,
                             children: [
                               Text(
                                 'Welcome, ${appUser?.name ?? "Teacher"}',
@@ -133,7 +142,6 @@ class TeacherDashboardScreen extends ConsumerWidget {
                                   color: context.appTextPrimary,
                                 ),
                               ),
-                              const SizedBox(width: 10),
                               const StatusBadge(
                                 label: 'APPROVED FACULTY',
                                 color: AppColors.success,
@@ -266,40 +274,59 @@ class TeacherDashboardScreen extends ConsumerWidget {
                       padding: const EdgeInsets.only(bottom: 10),
                       child: AppCard(
                         borderColor: AppColors.error.withValues(alpha: 0.4),
-                        child: Row(
-                          children: [
-                            const Icon(
-                              Icons.sensors_rounded,
-                              color: AppColors.error,
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    c.title,
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.w700,
-                                      fontSize: 15,
-                                    ),
-                                  ),
-                                  Text(
-                                    '${c.subjectName} • ${c.activeParticipantsCount}/${c.maxParticipants} participants',
-                                    style: TextStyle(
-                                      fontSize: 12.5,
-                                      color: context.appTextSecondary,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            ElevatedButton(
+                        child: LayoutBuilder(
+                          builder: (context, constraints) {
+                            final isCompact = constraints.maxWidth < 460;
+                            final enterBtn = ElevatedButton(
                               onPressed: () =>
                                   context.go('/classroom/${c.classId}'),
                               child: const Text('Enter Classroom'),
-                            ),
-                          ],
+                            );
+                            return Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    const Icon(
+                                      Icons.sensors_rounded,
+                                      color: AppColors.error,
+                                    ),
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            c.title,
+                                            style: const TextStyle(
+                                              fontWeight: FontWeight.w700,
+                                              fontSize: 15,
+                                            ),
+                                          ),
+                                          Text(
+                                            '${c.subjectName} • ${c.activeParticipantsCount}/${c.maxParticipants} participants',
+                                            style: TextStyle(
+                                              fontSize: 12.5,
+                                              color: context.appTextSecondary,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    if (!isCompact) enterBtn,
+                                  ],
+                                ),
+                                if (isCompact) ...[
+                                  const SizedBox(height: 10),
+                                  SizedBox(
+                                    width: double.infinity,
+                                    child: enterBtn,
+                                  ),
+                                ],
+                              ],
+                            );
+                          },
                         ),
                       ),
                     ),

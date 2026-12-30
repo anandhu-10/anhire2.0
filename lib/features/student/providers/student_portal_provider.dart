@@ -2,14 +2,22 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/models/portal_models.dart';
 import '../../../core/repositories/portal_repository.dart';
 import '../../../providers/auth_provider.dart';
+import '../../../providers/user_provider.dart';
 
 final allSubjectsProvider = StreamProvider<List<SubjectModel>>((ref) {
+  final appUser = ref.watch(appUserProvider).value;
+  if (appUser == null || !appUser.isStudentActive) {
+    return Stream.value([]);
+  }
   return ref.watch(portalRepositoryProvider).streamSubjects();
 });
 
 final studentEnrollmentsProvider = StreamProvider<List<EnrollmentModel>>((ref) {
   final user = ref.watch(authStateProvider).value;
-  if (user == null) return Stream.value([]);
+  final appUser = ref.watch(appUserProvider).value;
+  if (user == null || appUser == null || !appUser.isStudentActive) {
+    return Stream.value([]);
+  }
   return ref.watch(portalRepositoryProvider).streamStudentEnrollments(user.uid);
 });
 
@@ -41,46 +49,47 @@ final enrolledSubjectsProvider = Provider<AsyncValue<List<SubjectModel>>>((ref) 
   return AsyncValue.data(subjects);
 });
 
-final allClassesStreamProvider = StreamProvider<List<ClassSessionModel>>((ref) {
-  return ref.watch(portalRepositoryProvider).streamAllClasses();
-});
-
-final studentClassesProvider =
-    Provider<AsyncValue<List<ClassSessionModel>>>((ref) {
+final studentClassesProvider = StreamProvider<List<ClassSessionModel>>((ref) {
+  final user = ref.watch(authStateProvider).value;
+  final appUserAsync = ref.watch(appUserProvider);
   final enrollmentsAsync = ref.watch(studentEnrollmentsProvider);
-  final classesAsync = ref.watch(allClassesStreamProvider);
 
-  if (enrollmentsAsync.isLoading || classesAsync.isLoading) {
-    return const AsyncValue.loading();
-  }
-  if (enrollmentsAsync.hasError) {
-    return AsyncValue.error(
-      enrollmentsAsync.error!,
-      enrollmentsAsync.stackTrace ?? StackTrace.current,
-    );
-  }
-  if (classesAsync.hasError) {
-    return AsyncValue.error(
-      classesAsync.error!,
-      classesAsync.stackTrace ?? StackTrace.current,
-    );
+  if (user == null) {
+    return Stream.value([]);
   }
 
-  final enrolledIds =
-      (enrollmentsAsync.value ?? []).map((e) => e.subjectId).toSet();
-  final filtered = (classesAsync.value ?? [])
-      .where((c) => enrolledIds.contains(c.subjectId))
-      .toList();
-  return AsyncValue.data(filtered);
+  final appUser = appUserAsync.value;
+  if (appUser == null || !appUser.isStudentActive) {
+    return Stream.value([]);
+  }
+
+  final subjectIds = (enrollmentsAsync.value ?? [])
+      .map((e) => e.subjectId)
+      .where((id) => id.isNotEmpty)
+      .toSet()
+      .toList()
+    ..sort();
+
+  return ref.watch(portalRepositoryProvider).streamStudentClasses(
+        studentId: user.uid,
+        enrolledSubjectIds: subjectIds,
+      );
 });
 
 final studentAttendanceProvider = StreamProvider<List<AttendanceModel>>((ref) {
   final user = ref.watch(authStateProvider).value;
-  if (user == null) return Stream.value([]);
+  final appUser = ref.watch(appUserProvider).value;
+  if (user == null || appUser == null || !appUser.isStudentActive) {
+    return Stream.value([]);
+  }
   return ref.watch(portalRepositoryProvider).streamStudentAttendance(user.uid);
 });
 
 final studentPublishedQuestionsProvider =
     StreamProvider<List<QuestionBankItemModel>>((ref) {
+  final appUser = ref.watch(appUserProvider).value;
+  if (appUser == null || !appUser.isStudentActive) {
+    return Stream.value([]);
+  }
   return ref.watch(portalRepositoryProvider).streamPublishedQuestionBank();
 });

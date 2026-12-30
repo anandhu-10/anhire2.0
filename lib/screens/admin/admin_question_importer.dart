@@ -187,22 +187,24 @@ class _AdminQuestionImporterScreenState
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Aptitude Questions in Firestore',
-                              style: theme.textTheme.titleMedium?.copyWith(
-                                color: theme.colorScheme.primary,
-                                fontWeight: FontWeight.bold,
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Aptitude Questions in Firestore',
+                                style: theme.textTheme.titleMedium?.copyWith(
+                                  color: theme.colorScheme.primary,
+                                  fontWeight: FontWeight.bold,
+                                ),
                               ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              'Total: ${state.totalQuestionCount} questions available',
-                              style: theme.textTheme.bodySmall,
-                            ),
-                          ],
+                              const SizedBox(height: 2),
+                              Text(
+                                'Total: ${state.totalQuestionCount} questions available',
+                                style: theme.textTheme.bodySmall,
+                              ),
+                            ],
+                          ),
                         ),
                         IconButton(
                           icon: const Icon(Icons.refresh),
@@ -282,146 +284,170 @@ class _AdminQuestionImporterScreenState
                 const Divider(),
                 const SizedBox(height: 12),
 
-                Row(
-                  children: [
-                    Expanded(
-                      child: DropdownButtonFormField<String>(
-                        value: _manualCategory,
-                        decoration: const InputDecoration(
-                          labelText: 'Category',
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    final catDrop = DropdownButtonFormField<String>(
+                      isExpanded: true,
+                      value: _manualCategory,
+                      decoration: const InputDecoration(
+                        labelText: 'Category',
+                      ),
+                      items: const [
+                        DropdownMenuItem(
+                          value: 'quantitative',
+                          child: Text('Quantitative'),
                         ),
-                        items: const [
-                          DropdownMenuItem(
-                            value: 'quantitative',
-                            child: Text('Quantitative'),
+                        DropdownMenuItem(
+                          value: 'logical',
+                          child: Text('Logical'),
+                        ),
+                        DropdownMenuItem(
+                          value: 'verbal',
+                          child: Text('Verbal'),
+                        ),
+                      ],
+                      onChanged: (v) => setState(
+                        () => _manualCategory = v ?? 'quantitative',
+                      ),
+                    );
+                    final yearDrop = DropdownButtonFormField<int>(
+                      isExpanded: true,
+                      value: _manualYear,
+                      decoration: const InputDecoration(labelText: 'Year'),
+                      items: [2021, 2022, 2023, 2024, 2025]
+                          .map(
+                            (y) =>
+                                DropdownMenuItem(value: y, child: Text('$y')),
+                          )
+                          .toList(),
+                      onChanged: (v) =>
+                          setState(() => _manualYear = v ?? 2024),
+                    );
+                    final compField = TextFormField(
+                      controller: _manualCompanyController,
+                      decoration: const InputDecoration(
+                        labelText: 'Company (e.g. TCS, Infosys)',
+                      ),
+                      validator: (v) =>
+                          v == null || v.isEmpty ? 'Required' : null,
+                    );
+                    final diffDrop = DropdownButtonFormField<String>(
+                      isExpanded: true,
+                      value: _manualDifficulty,
+                      decoration: const InputDecoration(
+                        labelText: 'Difficulty',
+                      ),
+                      items: const [
+                        DropdownMenuItem(value: 'easy', child: Text('Easy')),
+                        DropdownMenuItem(
+                          value: 'medium',
+                          child: Text('Medium'),
+                        ),
+                        DropdownMenuItem(value: 'hard', child: Text('Hard')),
+                      ],
+                      onChanged: (v) =>
+                          setState(() => _manualDifficulty = v ?? 'easy'),
+                    );
+                    final optA = TextFormField(
+                      controller: _manualOptionAController,
+                      decoration: const InputDecoration(
+                        labelText: 'Option A',
+                      ),
+                      validator: (v) =>
+                          v == null || v.isEmpty ? 'Required' : null,
+                    );
+                    final optB = TextFormField(
+                      controller: _manualOptionBController,
+                      decoration: const InputDecoration(
+                        labelText: 'Option B',
+                      ),
+                      validator: (v) =>
+                          v == null || v.isEmpty ? 'Required' : null,
+                    );
+                    final optC = TextFormField(
+                      controller: _manualOptionCController,
+                      decoration: const InputDecoration(
+                        labelText: 'Option C',
+                      ),
+                      validator: (v) =>
+                          v == null || v.isEmpty ? 'Required' : null,
+                    );
+                    final optD = TextFormField(
+                      controller: _manualOptionDController,
+                      decoration: const InputDecoration(
+                        labelText: 'Option D',
+                      ),
+                      validator: (v) =>
+                          v == null || v.isEmpty ? 'Required' : null,
+                    );
+
+                    final isNarrow = constraints.maxWidth < 480;
+                    return Column(
+                      children: [
+                        if (isNarrow) ...[
+                          catDrop,
+                          const SizedBox(height: 10),
+                          yearDrop,
+                          const SizedBox(height: 10),
+                          compField,
+                          const SizedBox(height: 10),
+                          diffDrop,
+                        ] else ...[
+                          Row(
+                            children: [
+                              Expanded(child: catDrop),
+                              const SizedBox(width: 12),
+                              Expanded(child: yearDrop),
+                            ],
                           ),
-                          DropdownMenuItem(
-                            value: 'logical',
-                            child: Text('Logical'),
-                          ),
-                          DropdownMenuItem(
-                            value: 'verbal',
-                            child: Text('Verbal'),
+                          const SizedBox(height: 12),
+                          Row(
+                            children: [
+                              Expanded(child: compField),
+                              const SizedBox(width: 12),
+                              Expanded(child: diffDrop),
+                            ],
                           ),
                         ],
-                        onChanged: (v) => setState(
-                          () => _manualCategory = v ?? 'quantitative',
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: DropdownButtonFormField<int>(
-                        value: _manualYear,
-                        decoration: const InputDecoration(labelText: 'Year'),
-                        items: [2021, 2022, 2023, 2024, 2025]
-                            .map(
-                              (y) =>
-                                  DropdownMenuItem(value: y, child: Text('$y')),
-                            )
-                            .toList(),
-                        onChanged: (v) =>
-                            setState(() => _manualYear = v ?? 2024),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-
-                Row(
-                  children: [
-                    Expanded(
-                      child: TextFormField(
-                        controller: _manualCompanyController,
-                        decoration: const InputDecoration(
-                          labelText: 'Company (e.g. TCS, Infosys)',
-                        ),
-                        validator: (v) =>
-                            v == null || v.isEmpty ? 'Required' : null,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: DropdownButtonFormField<String>(
-                        value: _manualDifficulty,
-                        decoration: const InputDecoration(
-                          labelText: 'Difficulty',
-                        ),
-                        items: const [
-                          DropdownMenuItem(value: 'easy', child: Text('Easy')),
-                          DropdownMenuItem(
-                            value: 'medium',
-                            child: Text('Medium'),
+                        const SizedBox(height: 12),
+                        TextFormField(
+                          controller: _manualQuestionController,
+                          maxLines: 3,
+                          decoration: const InputDecoration(
+                            labelText: 'Question Text',
                           ),
-                          DropdownMenuItem(value: 'hard', child: Text('Hard')),
+                          validator: (v) =>
+                              v == null || v.isEmpty ? 'Required' : null,
+                        ),
+                        const SizedBox(height: 12),
+                        if (isNarrow) ...[
+                          optA,
+                          const SizedBox(height: 8),
+                          optB,
+                          const SizedBox(height: 8),
+                          optC,
+                          const SizedBox(height: 8),
+                          optD,
+                        ] else ...[
+                          Row(
+                            children: [
+                              Expanded(child: optA),
+                              const SizedBox(width: 8),
+                              Expanded(child: optB),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          Row(
+                            children: [
+                              Expanded(child: optC),
+                              const SizedBox(width: 8),
+                              Expanded(child: optD),
+                            ],
+                          ),
                         ],
-                        onChanged: (v) =>
-                            setState(() => _manualDifficulty = v ?? 'easy'),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-
-                TextFormField(
-                  controller: _manualQuestionController,
-                  maxLines: 3,
-                  decoration: const InputDecoration(labelText: 'Question Text'),
-                  validator: (v) => v == null || v.isEmpty ? 'Required' : null,
-                ),
-                const SizedBox(height: 12),
-
-                Row(
-                  children: [
-                    Expanded(
-                      child: TextFormField(
-                        controller: _manualOptionAController,
-                        decoration: const InputDecoration(
-                          labelText: 'Option A',
-                        ),
-                        validator: (v) =>
-                            v == null || v.isEmpty ? 'Required' : null,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: TextFormField(
-                        controller: _manualOptionBController,
-                        decoration: const InputDecoration(
-                          labelText: 'Option B',
-                        ),
-                        validator: (v) =>
-                            v == null || v.isEmpty ? 'Required' : null,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-
-                Row(
-                  children: [
-                    Expanded(
-                      child: TextFormField(
-                        controller: _manualOptionCController,
-                        decoration: const InputDecoration(
-                          labelText: 'Option C',
-                        ),
-                        validator: (v) =>
-                            v == null || v.isEmpty ? 'Required' : null,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: TextFormField(
-                        controller: _manualOptionDController,
-                        decoration: const InputDecoration(
-                          labelText: 'Option D',
-                        ),
-                        validator: (v) =>
-                            v == null || v.isEmpty ? 'Required' : null,
-                      ),
-                    ),
-                  ],
+                      ],
+                    );
+                  },
                 ),
                 const SizedBox(height: 12),
 

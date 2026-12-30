@@ -1834,6 +1834,7 @@ class _CodingPlaygroundScreenState extends ConsumerState<CodingPlaygroundScreen>
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: AppColors.bgSurface,
+        insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
         title: Row(
           children: [
             Icon(
@@ -1841,15 +1842,22 @@ class _CodingPlaygroundScreenState extends ConsumerState<CodingPlaygroundScreen>
               color: sub.passed ? Colors.green : Colors.red,
             ),
             const SizedBox(width: 8),
-            Text(
-              '${sub.verdict ?? (sub.passed ? "Accepted" : "Attempt")} (${sub.language.toUpperCase()})',
-              style: const TextStyle(color: Colors.white, fontSize: 16),
+            Expanded(
+              child: Text(
+                '${sub.verdict ?? (sub.passed ? "Accepted" : "Attempt")} (${sub.language.toUpperCase()})',
+                style: const TextStyle(color: Colors.white, fontSize: 16),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
             ),
           ],
         ),
-        content: SizedBox(
-          width: 600,
-          child: Column(
+        content: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 600),
+          child: SizedBox(
+            width: double.maxFinite,
+            child: SingleChildScrollView(
+              child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -1881,6 +1889,8 @@ class _CodingPlaygroundScreenState extends ConsumerState<CodingPlaygroundScreen>
                 ),
               ),
             ],
+          ),
+            ),
           ),
         ),
         actions: [

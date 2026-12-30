@@ -102,7 +102,10 @@ class DashboardScreen extends ConsumerWidget {
     return Scaffold(
       backgroundColor: context.appRootBg,
       body: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 22.0, vertical: 26.0),
+        padding: EdgeInsets.symmetric(
+          horizontal: isCompact ? 16.0 : 22.0,
+          vertical: isCompact ? 18.0 : 26.0,
+        ),
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(
@@ -468,8 +471,11 @@ class DashboardScreen extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // Top Row: Date Pill & Gamification Badge
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 10,
+            runSpacing: 10,
             children: [
               // Date Pill
               Container(
@@ -686,6 +692,7 @@ class DashboardScreen extends ConsumerWidget {
     BuildContext context, {
     required bool isDark,
   }) {
+    final isNarrow = MediaQuery.of(context).size.width < 520;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(14.0),
@@ -699,66 +706,98 @@ class DashboardScreen extends ConsumerWidget {
           width: 1,
         ),
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: AppColors.coding.withValues(alpha: 0.18),
-              shape: BoxShape.circle,
-            ),
-            child: const Icon(
-              Icons.local_fire_department_rounded,
-              color: AppColors.coding,
-              size: 20,
-            ),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  "Keep your preparation streak alive! 🔥",
-                  style: GoogleFonts.inter(
-                    fontWeight: FontWeight.w700,
-                    fontSize: 13,
-                    color: isDark
-                        ? AppColors.textDarkPrimary
-                        : AppColors.textLightPrimary,
-                  ),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: AppColors.coding.withValues(alpha: 0.18),
+                  shape: BoxShape.circle,
                 ),
-                const SizedBox(height: 2),
-                Text(
-                  "You haven't practiced today. Spend 10 minutes solving a problem or PYQ quiz.",
-                  style: GoogleFonts.inter(
-                    fontSize: 12,
-                    color: isDark
-                        ? AppColors.textDarkSecondary
-                        : AppColors.textLightSecondary,
+                child: const Icon(
+                  Icons.local_fire_department_rounded,
+                  color: AppColors.coding,
+                  size: 20,
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      "Keep your preparation streak alive! 🔥",
+                      style: GoogleFonts.inter(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 13,
+                        color: isDark
+                            ? AppColors.textDarkPrimary
+                            : AppColors.textLightPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      "You haven't practiced today. Spend 10 minutes solving a problem or PYQ quiz.",
+                      style: GoogleFonts.inter(
+                        fontSize: 12,
+                        color: isDark
+                            ? AppColors.textDarkSecondary
+                            : AppColors.textLightSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (!isNarrow) ...[
+                const SizedBox(width: 12),
+                ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.coding,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 8,
+                    ),
+                    visualDensity: VisualDensity.compact,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    textStyle: GoogleFonts.inter(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 12,
+                    ),
                   ),
+                  onPressed: () => context.go('/coding-problems'),
+                  child: const Text('Practice Now'),
                 ),
               ],
-            ),
+            ],
           ),
-          const SizedBox(width: 12),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.coding,
-              foregroundColor: Colors.white,
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-              visualDensity: VisualDensity.compact,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(8),
-              ),
-              textStyle: GoogleFonts.inter(
-                fontWeight: FontWeight.w700,
-                fontSize: 12,
+          if (isNarrow) ...[
+            const SizedBox(height: 10),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.coding,
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  textStyle: GoogleFonts.inter(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 12,
+                  ),
+                ),
+                onPressed: () => context.go('/coding-problems'),
+                child: const Text('Practice Now'),
               ),
             ),
-            onPressed: () => context.go('/coding-problems'),
-            child: const Text('Practice Now'),
-          ),
+          ],
         ],
       ),
     );
@@ -781,33 +820,37 @@ class DashboardScreen extends ConsumerWidget {
         children: [
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Preparation Performance',
-                    style: GoogleFonts.inter(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: -0.3,
-                      color: isDark
-                          ? AppColors.textDarkPrimary
-                          : AppColors.textLightPrimary,
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Preparation Performance',
+                      style: GoogleFonts.inter(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: -0.3,
+                        color: isDark
+                            ? AppColors.textDarkPrimary
+                            : AppColors.textLightPrimary,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    'Multi-dimensional readiness breakdown across preparation tracks',
-                    style: GoogleFonts.inter(
-                      fontSize: 12,
-                      color: isDark
-                          ? AppColors.textDarkSecondary
-                          : AppColors.textLightSecondary,
+                    const SizedBox(height: 2),
+                    Text(
+                      'Multi-dimensional readiness breakdown across preparation tracks',
+                      style: GoogleFonts.inter(
+                        fontSize: 12,
+                        color: isDark
+                            ? AppColors.textDarkSecondary
+                            : AppColors.textLightSecondary,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
+              const SizedBox(width: 8),
               Container(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 10,
@@ -1259,29 +1302,33 @@ class DashboardScreen extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // Header Row
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 12,
+            runSpacing: 10,
             children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.all(6),
-                          decoration: BoxDecoration(
-                            color: AppColors.roadmap.withValues(alpha: 0.16),
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                          child: const Icon(
-                            Icons.alt_route_rounded,
-                            size: 16,
-                            color: AppColors.roadmap,
-                          ),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(6),
+                        decoration: BoxDecoration(
+                          color: AppColors.roadmap.withValues(alpha: 0.16),
+                          borderRadius: BorderRadius.circular(6),
                         ),
-                        const SizedBox(width: 8),
-                        Text(
+                        child: const Icon(
+                          Icons.alt_route_rounded,
+                          size: 16,
+                          color: AppColors.roadmap,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Flexible(
+                        child: Text(
                           'Personalized Learning Roadmap',
                           style: GoogleFonts.inter(
                             fontSize: 16,
@@ -1291,20 +1338,20 @@ class DashboardScreen extends ConsumerWidget {
                                 : AppColors.textLightPrimary,
                           ),
                         ),
-                      ],
-                    ),
-                    const SizedBox(height: 3),
-                    Text(
-                      'Target Role: $targetRole • $progressPercent% Completed',
-                      style: GoogleFonts.inter(
-                        fontSize: 12,
-                        color: isDark
-                            ? AppColors.textDarkSecondary
-                            : AppColors.textLightSecondary,
                       ),
+                    ],
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    'Target Role: $targetRole • $progressPercent% Completed',
+                    style: GoogleFonts.inter(
+                      fontSize: 12,
+                      color: isDark
+                          ? AppColors.textDarkSecondary
+                          : AppColors.textLightSecondary,
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
               OutlinedButton.icon(
                 style: OutlinedButton.styleFrom(
@@ -1342,16 +1389,26 @@ class DashboardScreen extends ConsumerWidget {
 
           // Horizontal Milestones Progression
           if (isCompact) ...[
-            // Horizontally scrollable on mobile
+            // Horizontally scrollable on mobile (bounded connector width)
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               child: Row(
-                children: _buildMilestoneNodes(milestones, isDark: isDark),
+                children: _buildMilestoneNodes(
+                  milestones,
+                  isDark: isDark,
+                  isCompact: true,
+                ),
               ),
             ),
           ] else ...[
-            // Responsive horizontal flex on desktop
-            Row(children: _buildMilestoneNodes(milestones, isDark: isDark)),
+            // Responsive horizontal flex on desktop/tablet
+            Row(
+              children: _buildMilestoneNodes(
+                milestones,
+                isDark: isDark,
+                isCompact: false,
+              ),
+            ),
           ],
         ],
       ),
@@ -1361,6 +1418,7 @@ class DashboardScreen extends ConsumerWidget {
   List<Widget> _buildMilestoneNodes(
     List<_RoadmapMilestone> milestones, {
     required bool isDark,
+    bool isCompact = false,
   }) {
     List<Widget> list = [];
     for (int i = 0; i < milestones.length; i++) {
@@ -1430,16 +1488,15 @@ class DashboardScreen extends ConsumerWidget {
 
       // Connector line
       if (i < milestones.length - 1) {
+        final line = Container(
+          height: 2,
+          margin: const EdgeInsets.only(bottom: 24, left: 4, right: 4),
+          color: m.isCompleted
+              ? AppColors.primary
+              : (isDark ? AppColors.borderDark : const Color(0xFFE2E0D8)),
+        );
         list.add(
-          Expanded(
-            child: Container(
-              height: 2,
-              margin: const EdgeInsets.only(bottom: 24, left: 4, right: 4),
-              color: m.isCompleted
-                  ? AppColors.primary
-                  : (isDark ? AppColors.borderDark : const Color(0xFFE2E0D8)),
-            ),
-          ),
+          isCompact ? SizedBox(width: 28, child: line) : Expanded(child: line),
         );
       }
     }
@@ -1540,64 +1597,59 @@ class DashboardScreen extends ConsumerWidget {
       );
     }
 
-    return Row(
+    return ResponsiveGrid(
+      minItemWidth: 165,
+      spacing: 10,
       children: actions.map((act) {
-        return Expanded(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4.0),
-            child: InkWell(
-              onTap: act.onTap,
+        return InkWell(
+          onTap: act.onTap,
+          borderRadius: BorderRadius.circular(12),
+          child: Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: isDark ? AppColors.bgDarkSurface : Colors.white,
               borderRadius: BorderRadius.circular(12),
-              child: Container(
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: isDark ? AppColors.bgDarkSurface : Colors.white,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: isDark
-                        ? AppColors.borderDark
-                        : AppColors.borderLight,
-                  ),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(8),
-                      decoration: BoxDecoration(
-                        color: act.color.withValues(alpha: 0.14),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Icon(act.icon, color: act.color, size: 18),
-                    ),
-                    const SizedBox(height: 12),
-                    Text(
-                      act.title,
-                      style: GoogleFonts.inter(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 13,
-                        color: isDark
-                            ? AppColors.textDarkPrimary
-                            : AppColors.textLightPrimary,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      act.subtitle,
-                      style: GoogleFonts.inter(
-                        fontSize: 11,
-                        color: isDark
-                            ? AppColors.textDarkSecondary
-                            : AppColors.textLightSecondary,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ],
-                ),
+              border: Border.all(
+                color: isDark ? AppColors.borderDark : AppColors.borderLight,
               ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: act.color.withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Icon(act.icon, color: act.color, size: 18),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  act.title,
+                  style: GoogleFonts.inter(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 13,
+                    color: isDark
+                        ? AppColors.textDarkPrimary
+                        : AppColors.textLightPrimary,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  act.subtitle,
+                  style: GoogleFonts.inter(
+                    fontSize: 11,
+                    color: isDark
+                        ? AppColors.textDarkSecondary
+                        : AppColors.textLightSecondary,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
             ),
           ),
         );
@@ -1617,8 +1669,10 @@ class DashboardScreen extends ConsumerWidget {
     Widget? statusBadge,
   }) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isNarrow = MediaQuery.of(context).size.width < 520;
 
     return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Container(
           width: 38,
@@ -1654,10 +1708,17 @@ class DashboardScreen extends ConsumerWidget {
                       : AppColors.textLightSecondary,
                 ),
               ),
+              if (isNarrow && statusBadge != null) ...[
+                const SizedBox(height: 6),
+                statusBadge,
+              ],
             ],
           ),
         ),
-        ?statusBadge,
+        if (!isNarrow && statusBadge != null) ...[
+          const SizedBox(width: 8),
+          statusBadge,
+        ],
       ],
     );
   }
@@ -1690,44 +1751,62 @@ class DashboardScreen extends ConsumerWidget {
               borderRadius: BorderRadius.circular(14),
               border: Border.all(color: AppColors.error.withValues(alpha: 0.4)),
             ),
-            child: Row(
-              children: [
-                const Icon(Icons.sensors_rounded, color: AppColors.error),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Live Now: ${liveClasses.first.title}',
-                        style: GoogleFonts.inter(
-                          fontWeight: FontWeight.w700,
-                          fontSize: 14,
-                          color: context.appTextPrimary,
-                        ),
-                      ),
-                      Text(
-                        '${liveClasses.first.subjectName} • Teacher: ${liveClasses.first.teacherName}',
-                        style: TextStyle(
-                          fontSize: 12.5,
-                          color: context.appTextSecondary,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                ElevatedButton.icon(
+            child: LayoutBuilder(
+              builder: (ctx, constraints) {
+                final stack = constraints.maxWidth < 520;
+                final joinBtn = ElevatedButton.icon(
                   onPressed: liveClasses.first.isFull
                       ? null
                       : () => context.go('/classroom/${liveClasses.first.classId}'),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.primary,
                     foregroundColor: Colors.white,
+                    minimumSize: const Size(0, 44),
                   ),
                   icon: const Icon(Icons.videocam_rounded, size: 18),
                   label: Text(liveClasses.first.isFull ? 'Full' : 'Join Class'),
-                ),
-              ],
+                );
+
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Icon(Icons.sensors_rounded, color: AppColors.error),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Live Now: ${liveClasses.first.title}',
+                                style: GoogleFonts.inter(
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 14,
+                                  color: context.appTextPrimary,
+                                ),
+                              ),
+                              Text(
+                                '${liveClasses.first.subjectName} • Teacher: ${liveClasses.first.teacherName}',
+                                style: TextStyle(
+                                  fontSize: 12.5,
+                                  color: context.appTextSecondary,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        if (!stack) ...[const SizedBox(width: 12), joinBtn],
+                      ],
+                    ),
+                    if (stack) ...[
+                      const SizedBox(height: 12),
+                      SizedBox(width: double.infinity, child: joinBtn),
+                    ],
+                  ],
+                );
+              },
             ),
           ),
           const SizedBox(height: 14),

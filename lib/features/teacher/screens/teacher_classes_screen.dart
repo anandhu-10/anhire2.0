@@ -60,29 +60,37 @@ class _TeacherClassesScreenState extends ConsumerState<TeacherClassesScreen> {
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) {
           return AlertDialog(
+            insetPadding:
+                const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
             title: Text(
               existing == null ? 'Schedule New Live Class' : 'Update Class',
             ),
-            content: SizedBox(
-              width: 480,
-              child: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    DropdownButtonFormField<String>(
-                      value: assignedSubjects.any(
-                              (s) => s.subjectId == selectedSubjectId)
-                          ? selectedSubjectId
-                          : assignedSubjects.first.subjectId,
-                      decoration: const InputDecoration(labelText: 'Subject'),
-                      items: assignedSubjects
-                          .map(
-                            (s) => DropdownMenuItem(
-                              value: s.subjectId,
-                              child: Text(s.subjectName),
-                            ),
-                          )
-                          .toList(),
+            content: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 480),
+              child: SizedBox(
+                width: double.maxFinite,
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      DropdownButtonFormField<String>(
+                        isExpanded: true,
+                        value: assignedSubjects.any(
+                                (s) => s.subjectId == selectedSubjectId)
+                            ? selectedSubjectId
+                            : assignedSubjects.first.subjectId,
+                        decoration: const InputDecoration(labelText: 'Subject'),
+                        items: assignedSubjects
+                            .map(
+                              (s) => DropdownMenuItem(
+                                value: s.subjectId,
+                                child: Text(
+                                  s.subjectName,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            )
+                            .toList(),
                       onChanged: (v) {
                         if (v != null) {
                           setDialogState(() => selectedSubjectId = v);
@@ -173,6 +181,7 @@ class _TeacherClassesScreenState extends ConsumerState<TeacherClassesScreen> {
                   ],
                 ),
               ),
+            ),
             ),
             actions: [
               TextButton(
@@ -387,56 +396,49 @@ class _TeacherClassesScreenState extends ConsumerState<TeacherClassesScreen> {
                             borderColor: c.isLive
                                 ? AppColors.error.withValues(alpha: 0.45)
                                 : null,
-                            child: Wrap(
-                              spacing: 12,
-                              runSpacing: 12,
-                              alignment: WrapAlignment.spaceBetween,
-                              crossAxisAlignment: WrapCrossAlignment.center,
-                              children: [
-                                SizedBox(
-                                  width: 560,
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Wrap(
-                                        spacing: 8,
-                                        crossAxisAlignment:
-                                            WrapCrossAlignment.center,
-                                        children: [
-                                          Text(
-                                            c.title,
-                                            style: GoogleFonts.inter(
-                                              fontSize: 15.5,
-                                              fontWeight: FontWeight.w700,
-                                              color: context.appTextPrimary,
-                                            ),
+                            child: LayoutBuilder(
+                              builder: (context, constraints) {
+                                final details = Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Wrap(
+                                      spacing: 8,
+                                      runSpacing: 4,
+                                      crossAxisAlignment:
+                                          WrapCrossAlignment.center,
+                                      children: [
+                                        Text(
+                                          c.title,
+                                          style: GoogleFonts.inter(
+                                            fontSize: 15.5,
+                                            fontWeight: FontWeight.w700,
+                                            color: context.appTextPrimary,
                                           ),
-                                          StatusBadge.fromStatus(c.status),
-                                        ],
+                                        ),
+                                        StatusBadge.fromStatus(c.status),
+                                      ],
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      '${c.subjectName} • ${c.scheduledAt.toLocal().toString().substring(0, 16)} • ${c.duration} mins • Capacity: ${c.activeParticipantsCount}/${c.maxParticipants}',
+                                      style: TextStyle(
+                                        fontSize: 12.5,
+                                        color: context.appTextSecondary,
                                       ),
+                                    ),
+                                    if (c.description.isNotEmpty) ...[
                                       const SizedBox(height: 4),
                                       Text(
-                                        '${c.subjectName} • ${c.scheduledAt.toLocal().toString().substring(0, 16)} • ${c.duration} mins • Capacity: ${c.activeParticipantsCount}/${c.maxParticipants}',
+                                        c.description,
                                         style: TextStyle(
-                                          fontSize: 12.5,
-                                          color: context.appTextSecondary,
+                                          fontSize: 12,
+                                          color: context.appTextMuted,
                                         ),
                                       ),
-                                      if (c.description.isNotEmpty) ...[
-                                        const SizedBox(height: 4),
-                                        Text(
-                                          c.description,
-                                          style: TextStyle(
-                                            fontSize: 12,
-                                            color: context.appTextMuted,
-                                          ),
-                                        ),
-                                      ],
                                     ],
-                                  ),
-                                ),
-                                Wrap(
+                                  ],
+                                );
+                                final actions = Wrap(
                                   spacing: 8,
                                   runSpacing: 8,
                                   children: [
@@ -492,8 +494,27 @@ class _TeacherClassesScreenState extends ConsumerState<TeacherClassesScreen> {
                                       ),
                                     ],
                                   ],
-                                ),
-                              ],
+                                );
+                                if (constraints.maxWidth >= 760) {
+                                  return Row(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Expanded(child: details),
+                                      const SizedBox(width: 14),
+                                      actions,
+                                    ],
+                                  );
+                                }
+                                return Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    details,
+                                    const SizedBox(height: 12),
+                                    actions,
+                                  ],
+                                );
+                              },
                             ),
                           ),
                         );

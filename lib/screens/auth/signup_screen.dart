@@ -112,7 +112,9 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
         ),
         child: Center(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.all(20.0),
+            padding: EdgeInsets.all(
+              MediaQuery.sizeOf(context).width < 420 ? 12.0 : 20.0,
+            ),
             child: ConstrainedBox(
               constraints: const BoxConstraints(
                 maxWidth: AppBreakpoints.maxFormWidth,
@@ -130,7 +132,9 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                     ),
                   ],
                 ),
-                padding: const EdgeInsets.all(32.0),
+                padding: EdgeInsets.all(
+                  MediaQuery.sizeOf(context).width < 420 ? 20.0 : 32.0,
+                ),
                 child: Form(
                   key: _formKey,
                   autovalidateMode: _autoValidate
@@ -563,8 +567,9 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                       const SizedBox(height: 24),
 
                       // Already have account link
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
+                      Wrap(
+                        alignment: WrapAlignment.center,
+                        crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
                           Text(
                             'Already have an account? ',

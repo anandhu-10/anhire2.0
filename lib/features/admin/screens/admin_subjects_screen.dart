@@ -35,10 +35,14 @@ class _AdminSubjectsScreenState extends ConsumerState<AdminSubjectsScreen> {
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) {
           return AlertDialog(
+            insetPadding:
+                const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
             title: Text(existing == null ? 'Create Subject' : 'Edit Subject'),
-            content: SizedBox(
-              width: 480,
-              child: SingleChildScrollView(
+            content: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 480),
+              child: SizedBox(
+                width: double.maxFinite,
+                child: SingleChildScrollView(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -110,6 +114,7 @@ class _AdminSubjectsScreenState extends ConsumerState<AdminSubjectsScreen> {
                 ),
               ),
             ),
+            ),
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(ctx),
@@ -156,11 +161,15 @@ class _AdminSubjectsScreenState extends ConsumerState<AdminSubjectsScreen> {
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) {
           return AlertDialog(
+            insetPadding:
+                const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
             title: Text('Enrollments — ${subject.subjectName}'),
-            content: SizedBox(
-              width: 480,
-              height: 400,
-              child: allStudents.isEmpty
+            content: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 480, maxHeight: 420),
+              child: SizedBox(
+                width: double.maxFinite,
+                height: 360,
+                child: allStudents.isEmpty
                   ? const Center(child: Text('No registered students found.'))
                   : ListView.builder(
                       itemCount: allStudents.length,
@@ -190,6 +199,7 @@ class _AdminSubjectsScreenState extends ConsumerState<AdminSubjectsScreen> {
                         );
                       },
                     ),
+            ),
             ),
             actions: [
               TextButton(
@@ -310,68 +320,61 @@ class _AdminSubjectsScreenState extends ConsumerState<AdminSubjectsScreen> {
                         return Padding(
                           padding: const EdgeInsets.only(bottom: 12),
                           child: AppCard(
-                            child: Wrap(
-                              spacing: 14,
-                              runSpacing: 12,
-                              alignment: WrapAlignment.spaceBetween,
-                              crossAxisAlignment: WrapCrossAlignment.center,
-                              children: [
-                                SizedBox(
-                                  width: 520,
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Wrap(
-                                        spacing: 8,
-                                        crossAxisAlignment:
-                                            WrapCrossAlignment.center,
-                                        children: [
-                                          Text(
-                                            subj.subjectName,
-                                            style: GoogleFonts.inter(
-                                              fontSize: 16,
-                                              fontWeight: FontWeight.w700,
-                                            ),
+                            child: LayoutBuilder(
+                              builder: (context, constraints) {
+                                final details = Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Wrap(
+                                      spacing: 8,
+                                      runSpacing: 4,
+                                      crossAxisAlignment:
+                                          WrapCrossAlignment.center,
+                                      children: [
+                                        Text(
+                                          subj.subjectName,
+                                          style: GoogleFonts.inter(
+                                            fontSize: 16,
+                                            fontWeight: FontWeight.w700,
                                           ),
-                                          if (subj.code.isNotEmpty)
-                                            StatusBadge(
-                                              label: subj.code,
-                                              color: AppColors.info,
-                                            ),
+                                        ),
+                                        if (subj.code.isNotEmpty)
                                           StatusBadge(
-                                            label: subj.isActive
-                                                ? 'ACTIVE'
-                                                : 'INACTIVE',
-                                            color: subj.isActive
-                                                ? AppColors.success
-                                                : AppColors.error,
+                                            label: subj.code,
+                                            color: AppColors.info,
                                           ),
-                                        ],
-                                      ),
-                                      const SizedBox(height: 4),
-                                      Text(
-                                        subj.description.isNotEmpty
-                                            ? subj.description
-                                            : 'No description',
-                                        style: TextStyle(
-                                          fontSize: 12.5,
-                                          color: context.appTextSecondary,
+                                        StatusBadge(
+                                          label: subj.isActive
+                                              ? 'ACTIVE'
+                                              : 'INACTIVE',
+                                          color: subj.isActive
+                                              ? AppColors.success
+                                              : AppColors.error,
                                         ),
+                                      ],
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      subj.description.isNotEmpty
+                                          ? subj.description
+                                          : 'No description',
+                                      style: TextStyle(
+                                        fontSize: 12.5,
+                                        color: context.appTextSecondary,
                                       ),
-                                      const SizedBox(height: 6),
-                                      Text(
-                                        'Teachers: ${teacherNames.isNotEmpty ? teacherNames : "Unassigned"} • Enrolled Students: $enrolledCount',
-                                        style: TextStyle(
-                                          fontSize: 12.5,
-                                          fontWeight: FontWeight.w600,
-                                          color: context.appTextPrimary,
-                                        ),
+                                    ),
+                                    const SizedBox(height: 6),
+                                    Text(
+                                      'Teachers: ${teacherNames.isNotEmpty ? teacherNames : "Unassigned"} • Enrolled Students: $enrolledCount',
+                                      style: TextStyle(
+                                        fontSize: 12.5,
+                                        fontWeight: FontWeight.w600,
+                                        color: context.appTextPrimary,
                                       ),
-                                    ],
-                                  ),
-                                ),
-                                Wrap(
+                                    ),
+                                  ],
+                                );
+                                final actions = Wrap(
                                   spacing: 8,
                                   runSpacing: 8,
                                   children: [
@@ -417,8 +420,27 @@ class _AdminSubjectsScreenState extends ConsumerState<AdminSubjectsScreen> {
                                       ),
                                     ),
                                   ],
-                                ),
-                              ],
+                                );
+                                if (constraints.maxWidth >= 760) {
+                                  return Row(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Expanded(child: details),
+                                      const SizedBox(width: 14),
+                                      actions,
+                                    ],
+                                  );
+                                }
+                                return Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    details,
+                                    const SizedBox(height: 12),
+                                    actions,
+                                  ],
+                                );
+                              },
                             ),
                           ),
                         );

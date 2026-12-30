@@ -35,10 +35,13 @@ class _AdminClassesReportsScreenState
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
+        insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
         title: Text('Attendance — ${session.title}'),
-        content: SizedBox(
-          width: 480,
-          height: 360,
+        content: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 480, maxHeight: 400),
+          child: SizedBox(
+            width: double.maxFinite,
+            height: 320,
           child: records.isEmpty
               ? const Center(child: Text('No attendance records yet.'))
               : ListView.separated(
@@ -57,6 +60,7 @@ class _AdminClassesReportsScreenState
                     );
                   },
                 ),
+          ),
         ),
         actions: [
           TextButton(
@@ -246,55 +250,84 @@ class _AdminClassesReportsScreenState
                           Divider(height: 1, color: context.appBorder),
                       itemBuilder: (ctx, i) {
                         final c = filtered[i];
-                        return ListTile(
-                          title: Wrap(
-                            spacing: 8,
-                            crossAxisAlignment: WrapCrossAlignment.center,
-                            children: [
-                              Text(
-                                c.title,
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w700,
+                        final titleWidget = Wrap(
+                          spacing: 8,
+                          runSpacing: 4,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            Text(
+                              c.title,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            StatusBadge.fromStatus(c.status),
+                          ],
+                        );
+                        final subtitleText =
+                            '${c.subjectName} • Teacher: ${c.teacherName} • ${c.scheduledAt.toLocal().toString().substring(0, 16)}';
+                        final actions = Wrap(
+                          spacing: 8,
+                          runSpacing: 6,
+                          children: [
+                            OutlinedButton(
+                              onPressed: () =>
+                                  _showAttendanceModal(context, c, attendance),
+                              child: const Text('Attendance'),
+                            ),
+                            if (c.isScheduled || c.isLive)
+                              TextButton(
+                                onPressed: () async {
+                                  final ok = await showConfirmDialog(
+                                    context,
+                                    title: 'Cancel Class',
+                                    message:
+                                        'Cancel "${c.title}"? This will close the session immediately.',
+                                    confirmLabel: 'Cancel Class',
+                                    confirmColor: AppColors.error,
+                                  );
+                                  if (ok) {
+                                    await ref
+                                        .read(portalRepositoryProvider)
+                                        .cancelClass(c.classId);
+                                  }
+                                },
+                                child: const Text(
+                                  'Cancel',
+                                  style: TextStyle(color: AppColors.error),
                                 ),
                               ),
-                              StatusBadge.fromStatus(c.status),
-                            ],
-                          ),
-                          subtitle: Text(
-                            '${c.subjectName} • Teacher: ${c.teacherName} • ${c.scheduledAt.toLocal().toString().substring(0, 16)}',
-                          ),
-                          trailing: Wrap(
-                            spacing: 8,
-                            children: [
-                              OutlinedButton(
-                                onPressed: () =>
-                                    _showAttendanceModal(context, c, attendance),
-                                child: const Text('Attendance'),
-                              ),
-                              if (c.isScheduled || c.isLive)
-                                TextButton(
-                                  onPressed: () async {
-                                    final ok = await showConfirmDialog(
-                                      context,
-                                      title: 'Cancel Class',
-                                      message:
-                                          'Cancel "${c.title}"? This will close the session immediately.',
-                                      confirmLabel: 'Cancel Class',
-                                      confirmColor: AppColors.error,
-                                    );
-                                    if (ok) {
-                                      await ref
-                                          .read(portalRepositoryProvider)
-                                          .cancelClass(c.classId);
-                                    }
-                                  },
-                                  child: const Text(
-                                    'Cancel',
-                                    style: TextStyle(color: AppColors.error),
-                                  ),
+                          ],
+                        );
+                        return LayoutBuilder(
+                          builder: (context, constraints) {
+                            if (constraints.maxWidth < 600) {
+                              return Padding(
+                                padding: const EdgeInsets.all(14),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    titleWidget,
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      subtitleText,
+                                      style: TextStyle(
+                                        fontSize: 12.5,
+                                        color: context.appTextSecondary,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 10),
+                                    actions,
+                                  ],
                                 ),
-                            ],
-                          ),
+                              );
+                            }
+                            return ListTile(
+                              title: titleWidget,
+                              subtitle: Text(subtitleText),
+                              trailing: actions,
+                            );
+                          },
                         );
                       },
                     ),

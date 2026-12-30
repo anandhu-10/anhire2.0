@@ -496,52 +496,71 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
                         const SizedBox(height: 16),
 
                         // Row: Branch & Target Semester Dropdowns
-                        Row(
-                          children: [
-                            Expanded(
-                              child: DropdownButtonFormField<String>(
-                                value: _selectedBranch,
-                                decoration: const InputDecoration(
-                                  labelText: 'Branch',
-                                  prefixIcon: Icon(Icons.school_outlined),
-                                ),
-                                items: _branches
-                                    .map(
-                                      (b) => DropdownMenuItem(
-                                        value: b,
-                                        child: Text(b),
-                                      ),
-                                    )
-                                    .toList(),
-                                onChanged: (val) {
-                                  if (val != null)
-                                    setState(() => _selectedBranch = val);
-                                },
+                        LayoutBuilder(
+                          builder: (context, constraints) {
+                            final branchField = DropdownButtonFormField<String>(
+                              value: _selectedBranch,
+                              isExpanded: true,
+                              decoration: const InputDecoration(
+                                labelText: 'Branch',
+                                prefixIcon: Icon(Icons.school_outlined),
                               ),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: DropdownButtonFormField<String>(
-                                value: _selectedSemester,
-                                decoration: const InputDecoration(
-                                  labelText: 'Semester',
-                                  prefixIcon: Icon(Icons.timeline_rounded),
-                                ),
-                                items: _semesters
-                                    .map(
-                                      (s) => DropdownMenuItem(
-                                        value: s,
-                                        child: Text(s),
+                              items: _branches
+                                  .map(
+                                    (b) => DropdownMenuItem(
+                                      value: b,
+                                      child: Text(
+                                        b,
+                                        overflow: TextOverflow.ellipsis,
                                       ),
-                                    )
-                                    .toList(),
-                                onChanged: (val) {
-                                  if (val != null)
-                                    setState(() => _selectedSemester = val);
-                                },
+                                    ),
+                                  )
+                                  .toList(),
+                              onChanged: (val) {
+                                if (val != null)
+                                  setState(() => _selectedBranch = val);
+                              },
+                            );
+                            final semesterField = DropdownButtonFormField<String>(
+                              value: _selectedSemester,
+                              isExpanded: true,
+                              decoration: const InputDecoration(
+                                labelText: 'Semester',
+                                prefixIcon: Icon(Icons.timeline_rounded),
                               ),
-                            ),
-                          ],
+                              items: _semesters
+                                  .map(
+                                    (s) => DropdownMenuItem(
+                                      value: s,
+                                      child: Text(
+                                        s,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ),
+                                  )
+                                  .toList(),
+                              onChanged: (val) {
+                                if (val != null)
+                                  setState(() => _selectedSemester = val);
+                              },
+                            );
+                            if (constraints.maxWidth < 420) {
+                              return Column(
+                                children: [
+                                  branchField,
+                                  const SizedBox(height: 14),
+                                  semesterField,
+                                ],
+                              );
+                            }
+                            return Row(
+                              children: [
+                                Expanded(child: branchField),
+                                const SizedBox(width: 12),
+                                Expanded(child: semesterField),
+                              ],
+                            );
+                          },
                         ),
                         const SizedBox(height: 16),
 

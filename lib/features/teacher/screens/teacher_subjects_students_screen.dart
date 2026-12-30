@@ -33,40 +33,46 @@ class _TeacherSubjectsStudentsScreenState
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
+        insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
         title: Text(student.name.isNotEmpty ? student.name : 'Student Profile'),
-        content: SizedBox(
-          width: 440,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _ProfileRow('Email', student.email),
-              _ProfileRow('Account Status', student.status.label),
-              _ProfileRow('Branch', profile?.branch ?? 'Not set'),
-              _ProfileRow('Semester', profile?.targetSemester ?? 'Not set'),
-              _ProfileRow('Preferred Role', profile?.preferredRole ?? 'Not set'),
-              _ProfileRow(
-                'CGPA',
-                profile?.cgpa != null ? '${profile!.cgpa}' : 'Not provided',
+        content: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 440),
+          child: SizedBox(
+            width: double.maxFinite,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _ProfileRow('Email', student.email),
+                  _ProfileRow('Account Status', student.status.label),
+                  _ProfileRow('Branch', profile?.branch ?? 'Not set'),
+                  _ProfileRow('Semester', profile?.targetSemester ?? 'Not set'),
+                  _ProfileRow('Preferred Role', profile?.preferredRole ?? 'Not set'),
+                  _ProfileRow(
+                    'CGPA',
+                    profile?.cgpa != null ? '${profile!.cgpa}' : 'Not provided',
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    'Enrolled Subjects (Assigned to You)',
+                    style: GoogleFonts.inter(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: context.appTextMuted,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: enrolledInTeacherSubjects
+                        .map((s) => Chip(label: Text(s.subjectName)))
+                        .toList(),
+                  ),
+                ],
               ),
-              const SizedBox(height: 12),
-              Text(
-                'Enrolled Subjects (Assigned to You)',
-                style: GoogleFonts.inter(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                  color: context.appTextMuted,
-                ),
-              ),
-              const SizedBox(height: 6),
-              Wrap(
-                spacing: 6,
-                runSpacing: 6,
-                children: enrolledInTeacherSubjects
-                    .map((s) => Chip(label: Text(s.subjectName)))
-                    .toList(),
-              ),
-            ],
+            ),
           ),
         ),
         actions: [
@@ -214,36 +220,98 @@ class _TeacherSubjectsStudentsScreenState
                               .where((s) => stSubjectIds.contains(s.subjectId))
                               .toList();
 
-                          return ListTile(
-                            leading: CircleAvatar(
-                              backgroundColor:
-                                  AppColors.primary.withValues(alpha: 0.14),
-                              child: Text(
-                                st.name.isNotEmpty
-                                    ? st.name[0].toUpperCase()
-                                    : 'S',
-                                style: const TextStyle(
-                                  color: AppColors.primary,
-                                  fontWeight: FontWeight.bold,
+                          final viewBtn = OutlinedButton(
+                            onPressed: () => _showStudentProfileDialog(
+                              context,
+                              st,
+                              prof,
+                              stSubjects,
+                            ),
+                            child: const Text('View Profile'),
+                          );
+                          return LayoutBuilder(
+                            builder: (context, constraints) {
+                              if (constraints.maxWidth < 480) {
+                                return Padding(
+                                  padding: const EdgeInsets.all(14),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Row(
+                                        children: [
+                                          CircleAvatar(
+                                            backgroundColor: AppColors.primary
+                                                .withValues(alpha: 0.14),
+                                            child: Text(
+                                              st.name.isNotEmpty
+                                                  ? st.name[0].toUpperCase()
+                                                  : 'S',
+                                              style: const TextStyle(
+                                                color: AppColors.primary,
+                                                fontWeight: FontWeight.bold,
+                                              ),
+                                            ),
+                                          ),
+                                          const SizedBox(width: 12),
+                                          Expanded(
+                                            child: Column(
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.start,
+                                              children: [
+                                                Text(
+                                                  st.name.isNotEmpty
+                                                      ? st.name
+                                                      : st.email,
+                                                  style: const TextStyle(
+                                                    fontWeight: FontWeight.w600,
+                                                  ),
+                                                ),
+                                                Text(
+                                                  '${st.email} • ${prof?.branch ?? "Branch N/A"} • Subjects: ${stSubjects.map((s) => s.subjectName).join(", ")}',
+                                                  style: TextStyle(
+                                                    fontSize: 12.5,
+                                                    color:
+                                                        context.appTextSecondary,
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                      const SizedBox(height: 10),
+                                      viewBtn,
+                                    ],
+                                  ),
+                                );
+                              }
+                              return ListTile(
+                                leading: CircleAvatar(
+                                  backgroundColor:
+                                      AppColors.primary.withValues(alpha: 0.14),
+                                  child: Text(
+                                    st.name.isNotEmpty
+                                        ? st.name[0].toUpperCase()
+                                        : 'S',
+                                    style: const TextStyle(
+                                      color: AppColors.primary,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
                                 ),
-                              ),
-                            ),
-                            title: Text(
-                              st.name.isNotEmpty ? st.name : st.email,
-                              style: const TextStyle(fontWeight: FontWeight.w600),
-                            ),
-                            subtitle: Text(
-                              '${st.email} • ${prof?.branch ?? "Branch N/A"} • Subjects: ${stSubjects.map((s) => s.subjectName).join(", ")}',
-                            ),
-                            trailing: OutlinedButton(
-                              onPressed: () => _showStudentProfileDialog(
-                                context,
-                                st,
-                                prof,
-                                stSubjects,
-                              ),
-                              child: const Text('View Profile'),
-                            ),
+                                title: Text(
+                                  st.name.isNotEmpty ? st.name : st.email,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                subtitle: Text(
+                                  '${st.email} • ${prof?.branch ?? "Branch N/A"} • Subjects: ${stSubjects.map((s) => s.subjectName).join(", ")}',
+                                ),
+                                trailing: viewBtn,
+                              );
+                            },
                           );
                         },
                       ),

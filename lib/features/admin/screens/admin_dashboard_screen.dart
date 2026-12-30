@@ -76,23 +76,10 @@ class AdminDashboardScreen extends ConsumerWidget {
                         color: AppColors.warning.withValues(alpha: 0.45),
                       ),
                     ),
-                    child: Row(
-                      children: [
-                        const Icon(
-                          Icons.pending_actions_rounded,
-                          color: AppColors.warning,
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Text(
-                            '$pendingApprovals teacher registration request(s) awaiting your approval.',
-                            style: GoogleFonts.inter(
-                              fontWeight: FontWeight.w600,
-                              color: context.appTextPrimary,
-                            ),
-                          ),
-                        ),
-                        ElevatedButton(
+                    child: LayoutBuilder(
+                      builder: (context, constraints) {
+                        final isCompact = constraints.maxWidth < 520;
+                        final reviewBtn = ElevatedButton(
                           onPressed: () =>
                               context.go('/admin/teacher-approvals'),
                           style: ElevatedButton.styleFrom(
@@ -100,8 +87,39 @@ class AdminDashboardScreen extends ConsumerWidget {
                             foregroundColor: Colors.white,
                           ),
                           child: const Text('Review Requests'),
-                        ),
-                      ],
+                        );
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                const Icon(
+                                  Icons.pending_actions_rounded,
+                                  color: AppColors.warning,
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Text(
+                                    '$pendingApprovals teacher registration request(s) awaiting your approval.',
+                                    style: GoogleFonts.inter(
+                                      fontWeight: FontWeight.w600,
+                                      color: context.appTextPrimary,
+                                    ),
+                                  ),
+                                ),
+                                if (!isCompact) ...[
+                                  const SizedBox(width: 12),
+                                  reviewBtn,
+                                ],
+                              ],
+                            ),
+                            if (isCompact) ...[
+                              const SizedBox(height: 12),
+                              reviewBtn,
+                            ],
+                          ],
+                        );
+                      },
                     ),
                   ),
                   const SizedBox(height: 18),

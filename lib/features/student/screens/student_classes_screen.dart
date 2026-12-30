@@ -8,6 +8,7 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/models/portal_models.dart';
 import '../../../core/widgets/portal_scaffold.dart';
 import '../../../widgets/app_components.dart';
+import '../../../widgets/responsive_grid.dart';
 import '../providers/student_portal_provider.dart';
 
 class StudentClassesScreen extends ConsumerWidget {
@@ -31,10 +32,15 @@ class StudentClassesScreen extends ConsumerWidget {
     final publishedQuestionsAsync =
         ref.watch(studentPublishedQuestionsProvider);
 
+    final isMobile = MediaQuery.sizeOf(context).width < 600;
+
     return Scaffold(
       backgroundColor: context.appRootBg,
       body: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 24),
+        padding: EdgeInsets.symmetric(
+          horizontal: isMobile ? 14 : 22,
+          vertical: isMobile ? 16 : 24,
+        ),
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(
@@ -94,12 +100,14 @@ class StudentClassesScreen extends ConsumerWidget {
                                 size: 20,
                               ),
                               const SizedBox(width: 8),
-                              Text(
-                                'Currently Live Classes (${liveClasses.length})',
-                                style: GoogleFonts.inter(
-                                  fontSize: 17,
-                                  fontWeight: FontWeight.w700,
-                                  color: context.appTextPrimary,
+                              Expanded(
+                                child: Text(
+                                  'Currently Live Classes (${liveClasses.length})',
+                                  style: GoogleFonts.inter(
+                                    fontSize: 17,
+                                    fontWeight: FontWeight.w700,
+                                    color: context.appTextPrimary,
+                                  ),
                                 ),
                               ),
                             ],
@@ -173,9 +181,9 @@ class StudentClassesScreen extends ConsumerWidget {
                             final allPublished =
                                 publishedQuestionsAsync.value ?? [];
 
-                            return Wrap(
+                            return ResponsiveGrid(
+                              minItemWidth: 320,
                               spacing: 14,
-                              runSpacing: 14,
                               children: subjects.map((subject) {
                                 final subjectClasses = classes
                                     .where(
@@ -193,113 +201,112 @@ class StudentClassesScreen extends ConsumerWidget {
                                     )
                                     .length;
 
-                                return SizedBox(
-                                  width: 360,
-                                  child: AppCard(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Row(
-                                          children: [
-                                            Container(
-                                              padding: const EdgeInsets.all(10),
-                                              decoration: BoxDecoration(
-                                                color: AppColors.primary
-                                                    .withValues(alpha: 0.12),
-                                                borderRadius:
-                                                    BorderRadius.circular(10),
-                                              ),
-                                              child: const Icon(
-                                                Icons.book_outlined,
-                                                color: AppColors.primary,
-                                              ),
+                                return AppCard(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Row(
+                                        children: [
+                                          Container(
+                                            padding: const EdgeInsets.all(10),
+                                            decoration: BoxDecoration(
+                                              color: AppColors.primary
+                                                  .withValues(alpha: 0.12),
+                                              borderRadius:
+                                                  BorderRadius.circular(10),
                                             ),
-                                            const SizedBox(width: 12),
-                                            Expanded(
-                                              child: Column(
-                                                crossAxisAlignment:
-                                                    CrossAxisAlignment.start,
-                                                children: [
+                                            child: const Icon(
+                                              Icons.book_outlined,
+                                              color: AppColors.primary,
+                                            ),
+                                          ),
+                                          const SizedBox(width: 12),
+                                          Expanded(
+                                            child: Column(
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.start,
+                                              children: [
+                                                Text(
+                                                  subject.subjectName,
+                                                  style: GoogleFonts.inter(
+                                                    fontSize: 15,
+                                                    fontWeight: FontWeight.w700,
+                                                    color:
+                                                        context.appTextPrimary,
+                                                  ),
+                                                ),
+                                                if (subject.code.isNotEmpty)
                                                   Text(
-                                                    subject.subjectName,
-                                                    style: GoogleFonts.inter(
-                                                      fontSize: 15,
-                                                      fontWeight:
-                                                          FontWeight.w700,
-                                                      color: context
-                                                          .appTextPrimary,
+                                                    subject.code,
+                                                    style: TextStyle(
+                                                      fontSize: 12,
+                                                      color:
+                                                          context.appTextMuted,
                                                     ),
                                                   ),
-                                                  if (subject.code.isNotEmpty)
-                                                    Text(
-                                                      subject.code,
-                                                      style: TextStyle(
-                                                        fontSize: 12,
-                                                        color: context
-                                                            .appTextMuted,
-                                                      ),
-                                                    ),
-                                                ],
+                                              ],
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                      const SizedBox(height: 10),
+                                      Text(
+                                        subject.description.isNotEmpty
+                                            ? subject.description
+                                            : 'Core curriculum subject',
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          fontSize: 13,
+                                          color: context.appTextSecondary,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 10),
+                                      Text(
+                                        'Teacher: ${teacherNames.isNotEmpty ? teacherNames : "${subject.teacherIds.length} assigned"}',
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w600,
+                                          color: context.appTextPrimary,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 6),
+                                      Wrap(
+                                        spacing: 8,
+                                        runSpacing: 4,
+                                        alignment: WrapAlignment.spaceBetween,
+                                        crossAxisAlignment:
+                                            WrapCrossAlignment.center,
+                                        children: [
+                                          Text(
+                                            '$qCount published questions',
+                                            style: TextStyle(
+                                              fontSize: 12,
+                                              color: context.appTextMuted,
+                                            ),
+                                          ),
+                                          if (qCount > 0)
+                                            TextButton(
+                                              onPressed: () =>
+                                                  _showPublishedQuestionsModal(
+                                                context,
+                                                subject,
+                                                allPublished
+                                                    .where(
+                                                      (q) =>
+                                                          q.subjectId ==
+                                                          subject.subjectId,
+                                                    )
+                                                    .toList(),
+                                              ),
+                                              child: const Text(
+                                                'Practice Q-Bank',
                                               ),
                                             ),
-                                          ],
-                                        ),
-                                        const SizedBox(height: 10),
-                                        Text(
-                                          subject.description.isNotEmpty
-                                              ? subject.description
-                                              : 'Core curriculum subject',
-                                          maxLines: 2,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: TextStyle(
-                                            fontSize: 13,
-                                            color: context.appTextSecondary,
-                                          ),
-                                        ),
-                                        const SizedBox(height: 10),
-                                        Text(
-                                          'Teacher: ${teacherNames.isNotEmpty ? teacherNames : "${subject.teacherIds.length} assigned"}',
-                                          style: TextStyle(
-                                            fontSize: 12,
-                                            fontWeight: FontWeight.w600,
-                                            color: context.appTextPrimary,
-                                          ),
-                                        ),
-                                        const SizedBox(height: 6),
-                                        Row(
-                                          mainAxisAlignment:
-                                              MainAxisAlignment.spaceBetween,
-                                          children: [
-                                            Text(
-                                              '$qCount published questions',
-                                              style: TextStyle(
-                                                fontSize: 12,
-                                                color: context.appTextMuted,
-                                              ),
-                                            ),
-                                            if (qCount > 0)
-                                              TextButton(
-                                                onPressed: () =>
-                                                    _showPublishedQuestionsModal(
-                                                  context,
-                                                  subject,
-                                                  allPublished
-                                                      .where(
-                                                        (q) =>
-                                                            q.subjectId ==
-                                                            subject.subjectId,
-                                                      )
-                                                      .toList(),
-                                                ),
-                                                child: const Text(
-                                                  'Practice Q-Bank',
-                                                ),
-                                              ),
-                                          ],
-                                        ),
-                                      ],
-                                    ),
+                                        ],
+                                      ),
+                                    ],
                                   ),
                                 );
                               }).toList(),
@@ -348,10 +355,13 @@ class StudentClassesScreen extends ConsumerWidget {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
+        insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
         title: Text('${subject.subjectName} — Question Bank'),
-        content: SizedBox(
-          width: 600,
-          height: 440,
+        content: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 600, maxHeight: 440),
+          child: SizedBox(
+            width: double.maxFinite,
+            height: 400,
           child: ListView.separated(
             itemCount: questions.length,
             separatorBuilder: (_, __) => const Divider(),
@@ -396,6 +406,7 @@ class StudentClassesScreen extends ConsumerWidget {
             },
           ),
         ),
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
@@ -420,85 +431,109 @@ class _StudentClassCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final joinButton = (session.isLive && onJoin != null)
+        ? ElevatedButton.icon(
+            onPressed: session.isFull ? null : onJoin,
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.primary,
+              foregroundColor: Colors.white,
+              minimumSize: const Size(0, 44),
+            ),
+            icon: const Icon(Icons.login_rounded, size: 18),
+            label: Text(session.isFull ? 'Class Full' : 'Join Live'),
+          )
+        : null;
+
+    final infoColumn = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Wrap(
+          spacing: 8,
+          runSpacing: 4,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Text(
+              session.title,
+              style: GoogleFonts.inter(
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+                color: context.appTextPrimary,
+              ),
+            ),
+            StatusBadge.fromStatus(session.status),
+          ],
+        ),
+        const SizedBox(height: 4),
+        Text(
+          '${session.subjectName.isNotEmpty ? session.subjectName : "Subject"} • Teacher: ${session.teacherName.isNotEmpty ? session.teacherName : "Faculty"}',
+          style: TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w500,
+            color: context.appTextSecondary,
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          '$dateLabel • ${session.duration} mins • Capacity: ${session.activeParticipantsCount}/${session.maxParticipants}',
+          style: TextStyle(fontSize: 12, color: context.appTextMuted),
+        ),
+        if (session.description.isNotEmpty) ...[
+          const SizedBox(height: 6),
+          Text(
+            session.description,
+            style: TextStyle(
+              fontSize: 12.5,
+              color: context.appTextSecondary,
+            ),
+          ),
+        ],
+      ],
+    );
+
     return AppCard(
       borderColor: session.isLive ? AppColors.error.withValues(alpha: 0.45) : null,
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: (session.isLive ? AppColors.error : AppColors.primary)
-                  .withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Icon(
-              session.isLive
-                  ? Icons.videocam_rounded
-                  : Icons.calendar_today_rounded,
-              color: session.isLive ? AppColors.error : AppColors.primary,
-            ),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Wrap(
-                  spacing: 8,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    Text(
-                      session.title,
-                      style: GoogleFonts.inter(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                        color: context.appTextPrimary,
-                      ),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final isCompact = constraints.maxWidth < 480;
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: (session.isLive
+                              ? AppColors.error
+                              : AppColors.primary)
+                          .withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(12),
                     ),
-                    StatusBadge.fromStatus(session.status),
+                    child: Icon(
+                      session.isLive
+                          ? Icons.videocam_rounded
+                          : Icons.calendar_today_rounded,
+                      color: session.isLive
+                          ? AppColors.error
+                          : AppColors.primary,
+                    ),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(child: infoColumn),
+                  if (!isCompact && joinButton != null) ...[
+                    const SizedBox(width: 12),
+                    joinButton,
                   ],
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  '${session.subjectName.isNotEmpty ? session.subjectName : "Subject"} • Teacher: ${session.teacherName.isNotEmpty ? session.teacherName : "Faculty"}',
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w500,
-                    color: context.appTextSecondary,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  '$dateLabel • ${session.duration} mins • Capacity: ${session.activeParticipantsCount}/${session.maxParticipants}',
-                  style: TextStyle(fontSize: 12, color: context.appTextMuted),
-                ),
-                if (session.description.isNotEmpty) ...[
-                  const SizedBox(height: 6),
-                  Text(
-                    session.description,
-                    style: TextStyle(
-                      fontSize: 12.5,
-                      color: context.appTextSecondary,
-                    ),
-                  ),
                 ],
-              ],
-            ),
-          ),
-          if (session.isLive && onJoin != null) ...[
-            const SizedBox(width: 12),
-            ElevatedButton.icon(
-              onPressed: session.isFull ? null : onJoin,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primary,
-                foregroundColor: Colors.white,
               ),
-              icon: const Icon(Icons.login_rounded, size: 18),
-              label: Text(session.isFull ? 'Class Full' : 'Join Live'),
-            ),
-          ],
-        ],
+              if (isCompact && joinButton != null) ...[
+                const SizedBox(height: 12),
+                SizedBox(width: double.infinity, child: joinButton),
+              ],
+            ],
+          );
+        },
       ),
     );
   }

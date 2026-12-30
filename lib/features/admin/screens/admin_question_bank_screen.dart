@@ -113,10 +113,14 @@ class _AdminQuestionBankScreenState
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) {
           return AlertDialog(
+            insetPadding:
+                const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
             title: const Text('Review & Edit Question Paper'),
-            content: SizedBox(
-              width: 560,
-              child: SingleChildScrollView(
+            content: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 560),
+              child: SizedBox(
+                width: double.maxFinite,
+                child: SingleChildScrollView(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -163,6 +167,7 @@ class _AdminQuestionBankScreenState
                   ],
                 ),
               ),
+            ),
             ),
             actions: [
               TextButton(
@@ -239,23 +244,28 @@ class _AdminQuestionBankScreenState
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) {
           return AlertDialog(
+            insetPadding:
+                const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
             title: const Text('Add Coding Problem'),
-            content: SizedBox(
-              width: 500,
-              child: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    TextField(
-                      controller: titleCtrl,
-                      decoration: const InputDecoration(labelText: 'Title'),
-                    ),
-                    const SizedBox(height: 10),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: DropdownButtonFormField<String>(
-                            value: difficulty,
+            content: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 500),
+              child: SizedBox(
+                width: double.maxFinite,
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      TextField(
+                        controller: titleCtrl,
+                        decoration: const InputDecoration(labelText: 'Title'),
+                      ),
+                      const SizedBox(height: 10),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: DropdownButtonFormField<String>(
+                              isExpanded: true,
+                              value: difficulty,
                             decoration: const InputDecoration(
                               labelText: 'Difficulty',
                             ),
@@ -277,6 +287,7 @@ class _AdminQuestionBankScreenState
                         const SizedBox(width: 10),
                         Expanded(
                           child: DropdownButtonFormField<String>(
+                            isExpanded: true,
                             value: category,
                             decoration: const InputDecoration(
                               labelText: 'Category',
@@ -331,6 +342,7 @@ class _AdminQuestionBankScreenState
                   ],
                 ),
               ),
+            ),
             ),
             actions: [
               TextButton(
@@ -600,52 +612,78 @@ class _AdminQuestionBankScreenState
                                     itemBuilder: (ctx, i) {
                                       final p = papers[i];
                                       return AppCard(
-                                        child: Row(
-                                          children: [
-                                            const Icon(
-                                              Icons.picture_as_pdf_outlined,
-                                              color: AppColors.primary,
-                                            ),
-                                            const SizedBox(width: 12),
-                                            Expanded(
-                                              child: Column(
-                                                crossAxisAlignment:
-                                                    CrossAxisAlignment.start,
-                                                children: [
-                                                  Wrap(
-                                                    spacing: 8,
-                                                    children: [
-                                                      Text(
-                                                        p.title,
-                                                        style: const TextStyle(
-                                                          fontWeight:
-                                                              FontWeight.w700,
-                                                        ),
-                                                      ),
-                                                      StatusBadge.fromStatus(
-                                                        p.status,
-                                                      ),
-                                                    ],
-                                                  ),
-                                                  Text(
-                                                    '${p.subjectName} • By ${p.teacherName} • ${p.extractedText.length} chars',
-                                                    style: TextStyle(
-                                                      fontSize: 12,
-                                                      color: context
-                                                          .appTextSecondary,
-                                                    ),
-                                                  ),
-                                                ],
-                                              ),
-                                            ),
-                                            OutlinedButton(
+                                        child: LayoutBuilder(
+                                          builder: (context, constraints) {
+                                            final isCompact =
+                                                constraints.maxWidth < 500;
+                                            final manageBtn = OutlinedButton(
                                               onPressed: () =>
                                                   _editPaperContent(p),
                                               child: const Text(
                                                 'Manage / Review',
                                               ),
-                                            ),
-                                          ],
+                                            );
+                                            return Column(
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.start,
+                                              children: [
+                                                Row(
+                                                  children: [
+                                                    const Icon(
+                                                      Icons
+                                                          .picture_as_pdf_outlined,
+                                                      color: AppColors.primary,
+                                                    ),
+                                                    const SizedBox(width: 12),
+                                                    Expanded(
+                                                      child: Column(
+                                                        crossAxisAlignment:
+                                                            CrossAxisAlignment
+                                                                .start,
+                                                        children: [
+                                                          Wrap(
+                                                            spacing: 8,
+                                                            runSpacing: 4,
+                                                            children: [
+                                                              Text(
+                                                                p.title,
+                                                                style:
+                                                                    const TextStyle(
+                                                                  fontWeight:
+                                                                      FontWeight
+                                                                          .w700,
+                                                                ),
+                                                              ),
+                                                              StatusBadge
+                                                                  .fromStatus(
+                                                                p.status,
+                                                              ),
+                                                            ],
+                                                          ),
+                                                          Text(
+                                                            '${p.subjectName} • By ${p.teacherName} • ${p.extractedText.length} chars',
+                                                            style: TextStyle(
+                                                              fontSize: 12,
+                                                              color: context
+                                                                  .appTextSecondary,
+                                                            ),
+                                                          ),
+                                                        ],
+                                                      ),
+                                                    ),
+                                                    if (!isCompact) ...[
+                                                      const SizedBox(width: 10),
+                                                      manageBtn,
+                                                    ],
+                                                  ],
+                                                ),
+                                                if (isCompact) ...[
+                                                  const SizedBox(height: 10),
+                                                  manageBtn,
+                                                ],
+                                              ],
+                                            );
+                                          },
                                         ),
                                       );
                                     },

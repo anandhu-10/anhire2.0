@@ -340,34 +340,37 @@ class _TeacherQuestionBankScreenState
                                       ),
                                     ),
                                     const SizedBox(height: 14),
-                                    Row(
-                                      children: [
-                                        Expanded(
-                                          child: DropdownButtonFormField<String>(
-                                            value: subjects.any(
-                                                    (s) =>
-                                                        s.subjectId ==
-                                                        _pdfSubjectId)
-                                                ? _pdfSubjectId
-                                                : subjects.first.subjectId,
-                                            decoration: const InputDecoration(
-                                              labelText: 'Assigned Subject',
-                                            ),
-                                            items: subjects
-                                                .map(
-                                                  (s) => DropdownMenuItem(
-                                                    value: s.subjectId,
-                                                    child: Text(s.subjectName),
-                                                  ),
-                                                )
-                                                .toList(),
-                                            onChanged: (v) => setState(
-                                              () => _pdfSubjectId = v,
-                                            ),
+                                    LayoutBuilder(
+                                      builder: (context, constraints) {
+                                        final subjDrop =
+                                            DropdownButtonFormField<String>(
+                                          isExpanded: true,
+                                          value: subjects.any(
+                                                  (s) =>
+                                                      s.subjectId ==
+                                                      _pdfSubjectId)
+                                              ? _pdfSubjectId
+                                              : subjects.first.subjectId,
+                                          decoration: const InputDecoration(
+                                            labelText: 'Assigned Subject',
                                           ),
-                                        ),
-                                        const SizedBox(width: 12),
-                                        ElevatedButton.icon(
+                                          items: subjects
+                                              .map(
+                                                (s) => DropdownMenuItem(
+                                                  value: s.subjectId,
+                                                  child: Text(
+                                                    s.subjectName,
+                                                    overflow:
+                                                        TextOverflow.ellipsis,
+                                                  ),
+                                                ),
+                                              )
+                                              .toList(),
+                                          onChanged: (v) => setState(
+                                            () => _pdfSubjectId = v,
+                                          ),
+                                        );
+                                        final pickBtn = ElevatedButton.icon(
                                           onPressed: _isProcessingPdf
                                               ? null
                                               : () =>
@@ -391,8 +394,26 @@ class _TeacherQuestionBankScreenState
                                                 ? 'Extracting...'
                                                 : 'Pick PDF & Extract Text',
                                           ),
-                                        ),
-                                      ],
+                                        );
+                                        if (constraints.maxWidth < 540) {
+                                          return Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.stretch,
+                                            children: [
+                                              subjDrop,
+                                              const SizedBox(height: 12),
+                                              pickBtn,
+                                            ],
+                                          );
+                                        }
+                                        return Row(
+                                          children: [
+                                            Expanded(child: subjDrop),
+                                            const SizedBox(width: 12),
+                                            pickBtn,
+                                          ],
+                                        );
+                                      },
                                     ),
                                     const SizedBox(height: 12),
                                     TextField(
@@ -551,79 +572,103 @@ class _TeacherQuestionBankScreenState
                                         ),
                                       ),
                                       const SizedBox(height: 14),
-                                      Row(
-                                        children: [
-                                          Expanded(
-                                            flex: 2,
-                                            child:
-                                                DropdownButtonFormField<String>(
-                                              value: subjects.any(
-                                                      (s) =>
-                                                          s.subjectId ==
-                                                          _qSubjectId)
-                                                  ? _qSubjectId
-                                                  : subjects.first.subjectId,
-                                              decoration: const InputDecoration(
-                                                labelText: 'Assigned Subject',
-                                              ),
-                                              items: subjects
-                                                  .map(
-                                                    (s) => DropdownMenuItem(
-                                                      value: s.subjectId,
-                                                      child:
-                                                          Text(s.subjectName),
-                                                    ),
-                                                  )
-                                                  .toList(),
-                                              onChanged: (v) => setState(
-                                                () => _qSubjectId = v,
-                                              ),
+                                      LayoutBuilder(
+                                        builder: (context, constraints) {
+                                          final subjDrop =
+                                              DropdownButtonFormField<String>(
+                                            isExpanded: true,
+                                            value: subjects.any(
+                                                    (s) =>
+                                                        s.subjectId ==
+                                                        _qSubjectId)
+                                                ? _qSubjectId
+                                                : subjects.first.subjectId,
+                                            decoration: const InputDecoration(
+                                              labelText: 'Assigned Subject',
                                             ),
-                                          ),
-                                          const SizedBox(width: 10),
-                                          Expanded(
-                                            child:
-                                                DropdownButtonFormField<String>(
-                                              value: _difficulty,
-                                              decoration: const InputDecoration(
-                                                labelText: 'Difficulty',
+                                            items: subjects
+                                                .map(
+                                                  (s) => DropdownMenuItem(
+                                                    value: s.subjectId,
+                                                    child: Text(
+                                                      s.subjectName,
+                                                      overflow:
+                                                          TextOverflow.ellipsis,
+                                                    ),
+                                                  ),
+                                                )
+                                                .toList(),
+                                            onChanged: (v) => setState(
+                                              () => _qSubjectId = v,
+                                            ),
+                                          );
+                                          final diffDrop =
+                                              DropdownButtonFormField<String>(
+                                            isExpanded: true,
+                                            value: _difficulty,
+                                            decoration: const InputDecoration(
+                                              labelText: 'Difficulty',
+                                            ),
+                                            items: const [
+                                              DropdownMenuItem(
+                                                value: 'easy',
+                                                child: Text('Easy'),
                                               ),
-                                              items: const [
-                                                DropdownMenuItem(
-                                                  value: 'easy',
-                                                  child: Text('Easy'),
-                                                ),
-                                                DropdownMenuItem(
-                                                  value: 'medium',
-                                                  child: Text('Medium'),
-                                                ),
-                                                DropdownMenuItem(
-                                                  value: 'hard',
-                                                  child: Text('Hard'),
+                                              DropdownMenuItem(
+                                                value: 'medium',
+                                                child: Text('Medium'),
+                                              ),
+                                              DropdownMenuItem(
+                                                value: 'hard',
+                                                child: Text('Hard'),
+                                              ),
+                                            ],
+                                            onChanged: (v) {
+                                              if (v != null) {
+                                                setState(
+                                                  () => _difficulty = v,
+                                                );
+                                              }
+                                            },
+                                          );
+                                          final marksField = TextFormField(
+                                            controller: _marksCtrl,
+                                            keyboardType: TextInputType.number,
+                                            decoration: const InputDecoration(
+                                              labelText: 'Marks',
+                                            ),
+                                          );
+                                          if (constraints.maxWidth < 560) {
+                                            return Column(
+                                              children: [
+                                                subjDrop,
+                                                const SizedBox(height: 10),
+                                                Row(
+                                                  children: [
+                                                    Expanded(child: diffDrop),
+                                                    const SizedBox(width: 10),
+                                                    SizedBox(
+                                                      width: 90,
+                                                      child: marksField,
+                                                    ),
+                                                  ],
                                                 ),
                                               ],
-                                              onChanged: (v) {
-                                                if (v != null) {
-                                                  setState(
-                                                    () => _difficulty = v,
-                                                  );
-                                                }
-                                              },
-                                            ),
-                                          ),
-                                          const SizedBox(width: 10),
-                                          SizedBox(
-                                            width: 90,
-                                            child: TextFormField(
-                                              controller: _marksCtrl,
-                                              keyboardType:
-                                                  TextInputType.number,
-                                              decoration: const InputDecoration(
-                                                labelText: 'Marks',
+                                            );
+                                          }
+                                          return Row(
+                                            children: [
+                                              Expanded(flex: 2, child: subjDrop),
+                                              const SizedBox(width: 10),
+                                              Expanded(child: diffDrop),
+                                              const SizedBox(width: 10),
+                                              SizedBox(
+                                                width: 90,
+                                                child: marksField,
                                               ),
-                                            ),
-                                          ),
-                                        ],
+                                            ],
+                                          );
+                                        },
                                       ),
                                       const SizedBox(height: 12),
                                       TextFormField(
@@ -638,113 +683,145 @@ class _TeacherQuestionBankScreenState
                                                 : null,
                                       ),
                                       const SizedBox(height: 12),
-                                      Row(
-                                        children: [
-                                          Expanded(
-                                            child: TextFormField(
-                                              controller: _optACtrl,
-                                              decoration: const InputDecoration(
-                                                labelText: 'Option A',
-                                              ),
-                                              validator: (v) =>
-                                                  v == null || v.trim().isEmpty
-                                                      ? 'Required'
-                                                      : null,
+                                      LayoutBuilder(
+                                        builder: (context, constraints) {
+                                          final optA = TextFormField(
+                                            controller: _optACtrl,
+                                            decoration: const InputDecoration(
+                                              labelText: 'Option A',
                                             ),
-                                          ),
-                                          const SizedBox(width: 10),
-                                          Expanded(
-                                            child: TextFormField(
-                                              controller: _optBCtrl,
-                                              decoration: const InputDecoration(
-                                                labelText: 'Option B',
-                                              ),
-                                              validator: (v) =>
-                                                  v == null || v.trim().isEmpty
-                                                      ? 'Required'
-                                                      : null,
+                                            validator: (v) =>
+                                                v == null || v.trim().isEmpty
+                                                    ? 'Required'
+                                                    : null,
+                                          );
+                                          final optB = TextFormField(
+                                            controller: _optBCtrl,
+                                            decoration: const InputDecoration(
+                                              labelText: 'Option B',
                                             ),
-                                          ),
-                                        ],
-                                      ),
-                                      const SizedBox(height: 10),
-                                      Row(
-                                        children: [
-                                          Expanded(
-                                            child: TextFormField(
-                                              controller: _optCCtrl,
-                                              decoration: const InputDecoration(
-                                                labelText: 'Option C',
-                                              ),
-                                              validator: (v) =>
-                                                  v == null || v.trim().isEmpty
-                                                      ? 'Required'
-                                                      : null,
+                                            validator: (v) =>
+                                                v == null || v.trim().isEmpty
+                                                    ? 'Required'
+                                                    : null,
+                                          );
+                                          final optC = TextFormField(
+                                            controller: _optCCtrl,
+                                            decoration: const InputDecoration(
+                                              labelText: 'Option C',
                                             ),
-                                          ),
-                                          const SizedBox(width: 10),
-                                          Expanded(
-                                            child: TextFormField(
-                                              controller: _optDCtrl,
-                                              decoration: const InputDecoration(
-                                                labelText: 'Option D',
-                                              ),
-                                              validator: (v) =>
-                                                  v == null || v.trim().isEmpty
-                                                      ? 'Required'
-                                                      : null,
+                                            validator: (v) =>
+                                                v == null || v.trim().isEmpty
+                                                    ? 'Required'
+                                                    : null,
+                                          );
+                                          final optD = TextFormField(
+                                            controller: _optDCtrl,
+                                            decoration: const InputDecoration(
+                                              labelText: 'Option D',
                                             ),
-                                          ),
-                                        ],
+                                            validator: (v) =>
+                                                v == null || v.trim().isEmpty
+                                                    ? 'Required'
+                                                    : null,
+                                          );
+                                          if (constraints.maxWidth < 480) {
+                                            return Column(
+                                              children: [
+                                                optA,
+                                                const SizedBox(height: 10),
+                                                optB,
+                                                const SizedBox(height: 10),
+                                                optC,
+                                                const SizedBox(height: 10),
+                                                optD,
+                                              ],
+                                            );
+                                          }
+                                          return Column(
+                                            children: [
+                                              Row(
+                                                children: [
+                                                  Expanded(child: optA),
+                                                  const SizedBox(width: 10),
+                                                  Expanded(child: optB),
+                                                ],
+                                              ),
+                                              const SizedBox(height: 10),
+                                              Row(
+                                                children: [
+                                                  Expanded(child: optC),
+                                                  const SizedBox(width: 10),
+                                                  Expanded(child: optD),
+                                                ],
+                                              ),
+                                            ],
+                                          );
+                                        },
                                       ),
                                       const SizedBox(height: 12),
-                                      Row(
-                                        children: [
-                                          SizedBox(
-                                            width: 180,
-                                            child: DropdownButtonFormField<int>(
-                                              value: _correctIndex,
-                                              decoration: const InputDecoration(
-                                                labelText: 'Correct Answer',
+                                      LayoutBuilder(
+                                        builder: (context, constraints) {
+                                          final correctDrop =
+                                              DropdownButtonFormField<int>(
+                                            isExpanded: true,
+                                            value: _correctIndex,
+                                            decoration: const InputDecoration(
+                                              labelText: 'Correct Answer',
+                                            ),
+                                            items: const [
+                                              DropdownMenuItem(
+                                                value: 0,
+                                                child: Text('Option A'),
                                               ),
-                                              items: const [
-                                                DropdownMenuItem(
-                                                  value: 0,
-                                                  child: Text('Option A'),
-                                                ),
-                                                DropdownMenuItem(
-                                                  value: 1,
-                                                  child: Text('Option B'),
-                                                ),
-                                                DropdownMenuItem(
-                                                  value: 2,
-                                                  child: Text('Option C'),
-                                                ),
-                                                DropdownMenuItem(
-                                                  value: 3,
-                                                  child: Text('Option D'),
-                                                ),
+                                              DropdownMenuItem(
+                                                value: 1,
+                                                child: Text('Option B'),
+                                              ),
+                                              DropdownMenuItem(
+                                                value: 2,
+                                                child: Text('Option C'),
+                                              ),
+                                              DropdownMenuItem(
+                                                value: 3,
+                                                child: Text('Option D'),
+                                              ),
+                                            ],
+                                            onChanged: (v) {
+                                              if (v != null) {
+                                                setState(
+                                                  () => _correctIndex = v,
+                                                );
+                                              }
+                                            },
+                                          );
+                                          final expField = TextFormField(
+                                            controller: _explanationCtrl,
+                                            decoration: const InputDecoration(
+                                              labelText:
+                                                  'Explanation (Optional)',
+                                            ),
+                                          );
+                                          if (constraints.maxWidth < 480) {
+                                            return Column(
+                                              children: [
+                                                correctDrop,
+                                                const SizedBox(height: 10),
+                                                expField,
                                               ],
-                                              onChanged: (v) {
-                                                if (v != null) {
-                                                  setState(
-                                                    () => _correctIndex = v,
-                                                  );
-                                                }
-                                              },
-                                            ),
-                                          ),
-                                          const SizedBox(width: 12),
-                                          Expanded(
-                                            child: TextFormField(
-                                              controller: _explanationCtrl,
-                                              decoration: const InputDecoration(
-                                                labelText:
-                                                    'Explanation (Optional)',
+                                            );
+                                          }
+                                          return Row(
+                                            children: [
+                                              SizedBox(
+                                                width: 180,
+                                                child: correctDrop,
                                               ),
-                                            ),
-                                          ),
-                                        ],
+                                              const SizedBox(width: 12),
+                                              Expanded(child: expField),
+                                            ],
+                                          );
+                                        },
                                       ),
                                       const SizedBox(height: 16),
                                       Wrap(

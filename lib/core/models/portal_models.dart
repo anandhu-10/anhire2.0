@@ -21,6 +21,7 @@ class SubjectModel {
   final String code;
   final String description;
   final List<String> teacherIds;
+  final List<String> studentIds;
   final bool isActive;
   final DateTime createdAt;
 
@@ -30,6 +31,7 @@ class SubjectModel {
     this.code = '',
     required this.description,
     this.teacherIds = const [],
+    this.studentIds = const [],
     this.isActive = true,
     required this.createdAt,
   });
@@ -40,6 +42,7 @@ class SubjectModel {
     String? code,
     String? description,
     List<String>? teacherIds,
+    List<String>? studentIds,
     bool? isActive,
     DateTime? createdAt,
   }) {
@@ -49,6 +52,7 @@ class SubjectModel {
       code: code ?? this.code,
       description: description ?? this.description,
       teacherIds: teacherIds ?? this.teacherIds,
+      studentIds: studentIds ?? this.studentIds,
       isActive: isActive ?? this.isActive,
       createdAt: createdAt ?? this.createdAt,
     );
@@ -64,6 +68,10 @@ class SubjectModel {
               ?.map((e) => e.toString())
               .toList() ??
           const [],
+      studentIds: (map['studentIds'] as List<dynamic>?)
+              ?.map((e) => e.toString())
+              .toList() ??
+          const [],
       isActive: map['isActive'] as bool? ?? true,
       createdAt: _parseTimestamp(map['createdAt']),
     );
@@ -76,6 +84,7 @@ class SubjectModel {
       'code': code,
       'description': description,
       'teacherIds': teacherIds,
+      'studentIds': studentIds,
       'isActive': isActive,
       'createdAt': Timestamp.fromDate(createdAt),
     };
@@ -132,6 +141,7 @@ class ClassSessionModel {
   final String meetingId;
   final int maxParticipants;
   final int activeParticipantsCount;
+  final List<String> studentIds;
   final DateTime? startedAt;
   final DateTime? endedAt;
 
@@ -150,6 +160,7 @@ class ClassSessionModel {
     required this.meetingId,
     this.maxParticipants = 50,
     this.activeParticipantsCount = 0,
+    this.studentIds = const [],
     this.startedAt,
     this.endedAt,
   });
@@ -175,6 +186,7 @@ class ClassSessionModel {
     String? meetingId,
     int? maxParticipants,
     int? activeParticipantsCount,
+    List<String>? studentIds,
     DateTime? startedAt,
     DateTime? endedAt,
   }) {
@@ -194,6 +206,7 @@ class ClassSessionModel {
       maxParticipants: maxParticipants ?? this.maxParticipants,
       activeParticipantsCount:
           activeParticipantsCount ?? this.activeParticipantsCount,
+      studentIds: studentIds ?? this.studentIds,
       startedAt: startedAt ?? this.startedAt,
       endedAt: endedAt ?? this.endedAt,
     );
@@ -217,6 +230,10 @@ class ClassSessionModel {
       maxParticipants: (map['maxParticipants'] as num?)?.toInt() ?? 50,
       activeParticipantsCount:
           (map['activeParticipantsCount'] as num?)?.toInt() ?? 0,
+      studentIds: (map['studentIds'] as List<dynamic>?)
+              ?.map((e) => e.toString())
+              .toList() ??
+          const [],
       startedAt: _parseNullableTimestamp(map['startedAt']),
       endedAt: _parseNullableTimestamp(map['endedAt']),
     );
@@ -238,6 +255,7 @@ class ClassSessionModel {
       'meetingId': meetingId,
       'maxParticipants': maxParticipants,
       'activeParticipantsCount': activeParticipantsCount,
+      'studentIds': studentIds,
       if (startedAt != null) 'startedAt': Timestamp.fromDate(startedAt!),
       if (endedAt != null) 'endedAt': Timestamp.fromDate(endedAt!),
     };

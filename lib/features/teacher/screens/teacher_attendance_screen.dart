@@ -154,51 +154,75 @@ class _TeacherAttendanceScreenState
                 ],
 
                 // Filters
-                Row(
-                  children: [
-                    Expanded(
-                      child: DropdownButtonFormField<String?>(
-                        value: _selectedSubjectId,
-                        decoration: const InputDecoration(
-                          labelText: 'Filter by Subject',
-                        ),
-                        items: [
-                          const DropdownMenuItem<String?>(
-                            value: null,
-                            child: Text('All Assigned Subjects'),
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    final subjectDropdown = DropdownButtonFormField<String?>(
+                      value: _selectedSubjectId,
+                      isExpanded: true,
+                      decoration: const InputDecoration(
+                        labelText: 'Filter by Subject',
+                      ),
+                      items: [
+                        const DropdownMenuItem<String?>(
+                          value: null,
+                          child: Text(
+                            'All Assigned Subjects',
+                            overflow: TextOverflow.ellipsis,
                           ),
-                          ...subjects.map(
-                            (s) => DropdownMenuItem<String?>(
-                              value: s.subjectId,
-                              child: Text(s.subjectName),
+                        ),
+                        ...subjects.map(
+                          (s) => DropdownMenuItem<String?>(
+                            value: s.subjectId,
+                            child: Text(
+                              s.subjectName,
+                              overflow: TextOverflow.ellipsis,
                             ),
                           ),
-                        ],
-                        onChanged: (v) => setState(() {
-                          _selectedSubjectId = v;
-                          _selectedClassId = null;
-                        }),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: DropdownButtonFormField<String?>(
-                        value: selectedClass?.classId,
-                        decoration: const InputDecoration(
-                          labelText: 'Select Class Session',
                         ),
-                        items: filteredClasses
-                            .map(
-                              (c) => DropdownMenuItem<String?>(
-                                value: c.classId,
-                                child: Text('${c.title} (${c.status})'),
-                              ),
-                            )
-                            .toList(),
-                        onChanged: (v) => setState(() => _selectedClassId = v),
+                      ],
+                      onChanged: (v) => setState(() {
+                        _selectedSubjectId = v;
+                        _selectedClassId = null;
+                      }),
+                    );
+
+                    final classDropdown = DropdownButtonFormField<String?>(
+                      value: selectedClass?.classId,
+                      isExpanded: true,
+                      decoration: const InputDecoration(
+                        labelText: 'Select Class Session',
                       ),
-                    ),
-                  ],
+                      items: filteredClasses
+                          .map(
+                            (c) => DropdownMenuItem<String?>(
+                              value: c.classId,
+                              child: Text(
+                                '${c.title} (${c.status})',
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          )
+                          .toList(),
+                      onChanged: (v) => setState(() => _selectedClassId = v),
+                    );
+
+                    if (constraints.maxWidth < 560) {
+                      return Column(
+                        children: [
+                          subjectDropdown,
+                          const SizedBox(height: 12),
+                          classDropdown,
+                        ],
+                      );
+                    }
+                    return Row(
+                      children: [
+                        Expanded(child: subjectDropdown),
+                        const SizedBox(width: 12),
+                        Expanded(child: classDropdown),
+                      ],
+                    );
+                  },
                 ),
                 const SizedBox(height: 20),
 

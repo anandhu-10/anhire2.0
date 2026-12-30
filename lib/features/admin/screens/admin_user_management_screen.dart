@@ -96,10 +96,14 @@ class _AdminUserManagementScreenState
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) {
           return AlertDialog(
+            insetPadding:
+                const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
             title: Text(target.name.isNotEmpty ? target.name : target.email),
-            content: SizedBox(
-              width: 460,
-              child: SingleChildScrollView(
+            content: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 460),
+              child: SizedBox(
+                width: double.maxFinite,
+                child: SingleChildScrollView(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -147,6 +151,7 @@ class _AdminUserManagementScreenState
                   ],
                 ),
               ),
+            ),
             ),
             actions: [
               TextButton(
@@ -280,74 +285,121 @@ class _AdminUserManagementScreenState
                           final isActive = u.status == AccountStatus.active ||
                               u.status == AccountStatus.approved;
 
-                          return ListTile(
-                            leading: CircleAvatar(
-                              backgroundColor:
-                                  AppColors.primary.withValues(alpha: 0.14),
-                              child: Text(
-                                u.name.isNotEmpty
-                                    ? u.name[0].toUpperCase()
-                                    : 'U',
-                                style: const TextStyle(
-                                  color: AppColors.primary,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            ),
-                            title: Wrap(
-                              spacing: 8,
-                              crossAxisAlignment: WrapCrossAlignment.center,
-                              children: [
-                                Text(
-                                  u.name.isNotEmpty ? u.name : u.email,
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w600,
+                          final trailingWidget = isBusy
+                              ? const SizedBox(
+                                  width: 22,
+                                  height: 22,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
                                   ),
-                                ),
-                                StatusBadge(
-                                  label: u.role.label.toUpperCase(),
-                                  color: u.role == UserRole.admin
-                                      ? AppColors.interviews
-                                      : (u.role == UserRole.teacher
-                                            ? AppColors.info
-                                            : AppColors.primary),
-                                ),
-                                StatusBadge.fromStatus(u.status.value),
-                              ],
-                            ),
-                            subtitle: Text(
-                              '${u.email}${isSelf ? " (You)" : ""}',
-                            ),
-                            trailing: isBusy
-                                ? const SizedBox(
-                                    width: 22,
-                                    height: 22,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
+                                )
+                              : Wrap(
+                                  spacing: 8,
+                                  runSpacing: 6,
+                                  children: [
+                                    OutlinedButton(
+                                      onPressed: () =>
+                                          _showUserDetailsDialog(u),
+                                      child: const Text('Details'),
                                     ),
-                                  )
-                                : Wrap(
-                                    spacing: 8,
-                                    children: [
-                                      OutlinedButton(
-                                        onPressed: () =>
-                                            _showUserDetailsDialog(u),
-                                        child: const Text('Details'),
-                                      ),
-                                      if (!isSelf)
-                                        TextButton(
-                                          onPressed: () => _toggleActivation(u),
-                                          child: Text(
-                                            isActive ? 'Deactivate' : 'Activate',
-                                            style: TextStyle(
-                                              color: isActive
-                                                  ? AppColors.error
-                                                  : AppColors.primary,
-                                            ),
+                                    if (!isSelf)
+                                      TextButton(
+                                        onPressed: () => _toggleActivation(u),
+                                        child: Text(
+                                          isActive ? 'Deactivate' : 'Activate',
+                                          style: TextStyle(
+                                            color: isActive
+                                                ? AppColors.error
+                                                : AppColors.primary,
                                           ),
                                         ),
+                                      ),
+                                  ],
+                                );
+                          final avatar = CircleAvatar(
+                            backgroundColor:
+                                AppColors.primary.withValues(alpha: 0.14),
+                            child: Text(
+                              u.name.isNotEmpty ? u.name[0].toUpperCase() : 'U',
+                              style: const TextStyle(
+                                color: AppColors.primary,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          );
+                          final titleWidget = Wrap(
+                            spacing: 8,
+                            runSpacing: 4,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              Text(
+                                u.name.isNotEmpty ? u.name : u.email,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              StatusBadge(
+                                label: u.role.label.toUpperCase(),
+                                color: u.role == UserRole.admin
+                                    ? AppColors.interviews
+                                    : (u.role == UserRole.teacher
+                                          ? AppColors.info
+                                          : AppColors.primary),
+                              ),
+                              StatusBadge.fromStatus(u.status.value),
+                            ],
+                          );
+                          final subtitleText =
+                              '${u.email}${isSelf ? " (You)" : ""}';
+
+                          return LayoutBuilder(
+                            builder: (context, constraints) {
+                              if (constraints.maxWidth < 600) {
+                                return Padding(
+                                  padding: const EdgeInsets.all(14),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Row(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          avatar,
+                                          const SizedBox(width: 12),
+                                          Expanded(
+                                            child: Column(
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.start,
+                                              children: [
+                                                titleWidget,
+                                                const SizedBox(height: 4),
+                                                Text(
+                                                  subtitleText,
+                                                  style: TextStyle(
+                                                    fontSize: 12.5,
+                                                    color: context
+                                                        .appTextSecondary,
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                      const SizedBox(height: 10),
+                                      trailingWidget,
                                     ],
                                   ),
+                                );
+                              }
+                              return ListTile(
+                                leading: avatar,
+                                title: titleWidget,
+                                subtitle: Text(subtitleText),
+                                trailing: trailingWidget,
+                              );
+                            },
                           );
                         },
                       ),

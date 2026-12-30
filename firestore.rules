@@ -136,7 +136,10 @@ service cloud.firestore {
     match /classes/{classId} {
       allow read: if isAdmin() ||
         (isApprovedTeacher() && resource.data.teacherId == request.auth.uid) ||
-        isEnrolledStudent(resource.data.subjectId);
+        (isActiveStudent() && (
+          ('studentIds' in resource.data && request.auth.uid in resource.data.studentIds) ||
+          isEnrolledStudent(resource.data.subjectId)
+        ));
 
       allow create: if isAdmin() || (
         isApprovedTeacher() &&

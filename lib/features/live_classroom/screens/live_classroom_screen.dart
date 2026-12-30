@@ -10,6 +10,7 @@ import '../../../core/repositories/portal_repository.dart';
 import '../../../core/widgets/portal_scaffold.dart';
 import '../../../providers/user_provider.dart';
 import '../widgets/jitsi_stage.dart';
+import '../widgets/media_permissions.dart';
 
 final _classStreamProvider =
     StreamProvider.family<ClassSessionModel?, String>((ref, classId) {
@@ -41,32 +42,56 @@ class LiveClassroomScreen extends ConsumerStatefulWidget {
 class _LiveClassroomScreenState extends ConsumerState<LiveClassroomScreen>
     with SingleTickerProviderStateMixin {
   final _chatController = TextEditingController();
+  final GlobalKey _jitsiStageKey = GlobalKey();
   late TabController _sideTabController;
 
   bool _isJoining = true;
   bool _hasJoined = false;
+  bool _joinInFlight = false;
   String? _joinError;
   String? _meetingId;
+  String? _mediaError;
+  String _jitsiDomain = kJitsiServerOptions.first.domain;
+  AppUserModel? _joinedUser;
 
   bool _isMuted = true;
   bool _isCameraOn = false;
   bool _mediaInitialized = false;
+  bool _isTogglingMedia = false;
 
   @override
   void initState() {
     super.initState();
     _sideTabController = TabController(length: 2, vsync: this);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _joinClass());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final userAsync = ref.read(appUserProvider);
+      if (!userAsync.isLoading) {
+        _joinClass(userAsync.value);
+      }
+    });
   }
 
-  Future<void> _joinClass() async {
-    final appUser = ref.read(appUserProvider).value;
+  Future<void> _joinClass([AppUserModel? resolvedUser]) async {
+    if (_joinInFlight || _hasJoined) return;
+    final appUser = resolvedUser ?? ref.read(appUserProvider).value;
     if (appUser == null) {
-      setState(() {
-        _isJoining = false;
-        _joinError = 'User session not found. Please sign in again.';
-      });
+      if (mounted) {
+        setState(() {
+          _isJoining = false;
+          _joinError = 'User session not found. Please sign in again.';
+        });
+      }
       return;
+    }
+
+    _joinInFlight = true;
+    _joinedUser = appUser;
+    if (mounted && !_isJoining) {
+      setState(() {
+        _isJoining = true;
+        _joinError = null;
+      });
     }
 
     if (!_mediaInitialized) {
@@ -74,6 +99,15 @@ class _LiveClassroomScreenState extends ConsumerState<LiveClassroomScreen>
       _isMuted = !isTeacher;
       _isCameraOn = isTeacher; // Camera disabled by default for students
       _mediaInitialized = true;
+
+      if (isTeacher) {
+        final probe = await probeAndRequestMedia(audio: true, video: true);
+        if (!probe.ok && mounted) {
+          _isMuted = !probe.audioAvailable;
+          _isCameraOn = probe.videoAvailable;
+          _mediaError = probe.message;
+        }
+      }
     }
 
     try {
@@ -86,17 +120,25 @@ class _LiveClassroomScreenState extends ConsumerState<LiveClassroomScreen>
         _hasJoined = true;
         _meetingId = meetingId;
       });
+      await ref.read(portalRepositoryProvider).updateParticipantMediaState(
+            classId: widget.classId,
+            uid: appUser.uid,
+            isMuted: _isMuted,
+            isCameraOn: _isCameraOn,
+          );
     } catch (e) {
       if (!mounted) return;
       setState(() {
         _isJoining = false;
         _joinError = e.toString();
       });
+    } finally {
+      _joinInFlight = false;
     }
   }
 
   Future<void> _leaveClassroom() async {
-    final appUser = ref.read(appUserProvider).value;
+    final appUser = _joinedUser ?? ref.read(appUserProvider).value;
     if (_hasJoined) {
       _hasJoined = false;
       try {
@@ -148,6 +190,7 @@ class _LiveClassroomScreenState extends ConsumerState<LiveClassroomScreen>
   }
 
   Future<void> _toggleMute(bool canSpeak) async {
+    if (_isTogglingMedia) return;
     if (!canSpeak) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -156,31 +199,122 @@ class _LiveClassroomScreenState extends ConsumerState<LiveClassroomScreen>
       );
       return;
     }
-    final appUser = ref.read(appUserProvider).value;
+    final appUser = _joinedUser ?? ref.read(appUserProvider).value;
     if (appUser == null) return;
+
     final nextMuted = !_isMuted;
-    setState(() => _isMuted = nextMuted);
-    await ref.read(portalRepositoryProvider).updateParticipantMediaState(
-          classId: widget.classId,
-          uid: appUser.uid,
-          isMuted: nextMuted,
-        );
+    _isTogglingMedia = true;
+    try {
+      if (!nextMuted) {
+        final check = await probeAndRequestMedia(audio: true, video: false);
+        if (!check.ok) {
+          if (mounted) {
+            setState(() => _mediaError = check.message);
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(check.message ?? 'Microphone unavailable.'),
+                backgroundColor: AppColors.error,
+              ),
+            );
+          }
+          return;
+        }
+      }
+
+      if (!mounted) return;
+      setState(() {
+        _isMuted = nextMuted;
+        if (!nextMuted) _mediaError = null;
+      });
+      await ref.read(portalRepositoryProvider).updateParticipantMediaState(
+            classId: widget.classId,
+            uid: appUser.uid,
+            isMuted: nextMuted,
+          );
+    } finally {
+      _isTogglingMedia = false;
+    }
   }
 
   Future<void> _toggleCamera() async {
-    final appUser = ref.read(appUserProvider).value;
+    if (_isTogglingMedia) return;
+    final appUser = _joinedUser ?? ref.read(appUserProvider).value;
     if (appUser == null) return;
+
     final nextCam = !_isCameraOn;
-    setState(() => _isCameraOn = nextCam);
-    await ref.read(portalRepositoryProvider).updateParticipantMediaState(
-          classId: widget.classId,
-          uid: appUser.uid,
-          isCameraOn: nextCam,
-        );
+    _isTogglingMedia = true;
+    try {
+      if (nextCam) {
+        final check = await probeAndRequestMedia(audio: false, video: true);
+        if (!check.ok) {
+          if (mounted) {
+            setState(() => _mediaError = check.message);
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(check.message ?? 'Camera unavailable.'),
+                backgroundColor: AppColors.error,
+              ),
+            );
+          }
+          return;
+        }
+      }
+
+      if (!mounted) return;
+      setState(() {
+        _isCameraOn = nextCam;
+        if (nextCam) _mediaError = null;
+      });
+      await ref.read(portalRepositoryProvider).updateParticipantMediaState(
+            classId: widget.classId,
+            uid: appUser.uid,
+            isCameraOn: nextCam,
+          );
+    } finally {
+      _isTogglingMedia = false;
+    }
+  }
+
+  Future<void> _retryMediaPermissions() async {
+    final check = await probeAndRequestMedia(audio: true, video: true);
+    if (!mounted) return;
+    if (check.ok) {
+      setState(() => _mediaError = null);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Camera and microphone permissions granted.'),
+          backgroundColor: AppColors.success,
+        ),
+      );
+    } else {
+      setState(() => _mediaError = check.message);
+    }
+  }
+
+  void _handleJitsiMediaStateChanged({bool? isMuted, bool? isCameraOn}) {
+    if (!mounted) return;
+    final changedMute = isMuted != null && isMuted != _isMuted;
+    final changedCam = isCameraOn != null && isCameraOn != _isCameraOn;
+    if (!changedMute && !changedCam) return;
+
+    setState(() {
+      if (isMuted != null) _isMuted = isMuted;
+      if (isCameraOn != null) _isCameraOn = isCameraOn;
+    });
+
+    final uid = (_joinedUser ?? ref.read(appUserProvider).value)?.uid;
+    if (uid != null && _hasJoined) {
+      ref.read(portalRepositoryProvider).updateParticipantMediaState(
+            classId: widget.classId,
+            uid: uid,
+            isMuted: isMuted,
+            isCameraOn: isCameraOn,
+          );
+    }
   }
 
   Future<void> _sendMessage() async {
-    final appUser = ref.read(appUserProvider).value;
+    final appUser = _joinedUser ?? ref.read(appUserProvider).value;
     final text = _chatController.text.trim();
     if (appUser == null || text.isEmpty) return;
 
@@ -199,7 +333,7 @@ class _LiveClassroomScreenState extends ConsumerState<LiveClassroomScreen>
     _chatController.dispose();
     _sideTabController.dispose();
     if (_hasJoined) {
-      final uid = ref.read(appUserProvider).value?.uid;
+      final uid = _joinedUser?.uid;
       if (uid != null) {
         ref
             .read(portalRepositoryProvider)
@@ -212,7 +346,17 @@ class _LiveClassroomScreenState extends ConsumerState<LiveClassroomScreen>
 
   @override
   Widget build(BuildContext context) {
-    final appUser = ref.watch(appUserProvider).value;
+    final appUserAsync = ref.watch(appUserProvider);
+    final appUser = appUserAsync.value;
+    if (!appUserAsync.isLoading &&
+        !_hasJoined &&
+        !_joinInFlight &&
+        _joinError == null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _joinClass(appUser);
+      });
+    }
+
     final classAsync = ref.watch(_classStreamProvider(widget.classId));
     final participantsAsync =
         ref.watch(_classParticipantsProvider(widget.classId));
@@ -250,10 +394,25 @@ class _LiveClassroomScreenState extends ConsumerState<LiveClassroomScreen>
                 icon: Icons.meeting_room_outlined,
                 title: 'Unable to Join Classroom',
                 subtitle: _joinError!,
-                action: ElevatedButton.icon(
-                  onPressed: _leaveClassroom,
-                  icon: const Icon(Icons.arrow_back_rounded, size: 18),
-                  label: const Text('Go Back'),
+                action: Wrap(
+                  spacing: 10,
+                  runSpacing: 10,
+                  alignment: WrapAlignment.center,
+                  children: [
+                    ElevatedButton.icon(
+                      onPressed: () {
+                        setState(() => _joinError = null);
+                        _joinClass();
+                      },
+                      icon: const Icon(Icons.refresh_rounded, size: 18),
+                      label: const Text('Retry'),
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: _leaveClassroom,
+                      icon: const Icon(Icons.arrow_back_rounded, size: 18),
+                      label: const Text('Go Back'),
+                    ),
+                  ],
                 ),
               ),
             ),
@@ -435,13 +594,34 @@ class _LiveClassroomScreenState extends ConsumerState<LiveClassroomScreen>
                                 children: [
                                   Expanded(
                                     child: JitsiClassroomStage(
+                                      key: _jitsiStageKey,
                                       roomName: roomName,
                                       displayName: displayName,
                                       isTeacher: isTeacherHost,
                                       isMuted: effectiveMuted,
                                       isCameraOn: _isCameraOn,
+                                      domain: _jitsiDomain,
+                                      onMediaStateChanged:
+                                          _handleJitsiMediaStateChanged,
+                                      onDomainChanged: (d) =>
+                                          setState(() => _jitsiDomain = d),
+                                      onError: (msg) {
+                                        if (mounted) {
+                                          setState(() => _mediaError = msg);
+                                        }
+                                      },
+                                      onConferenceClosed: _leaveClassroom,
                                     ),
                                   ),
+                                  if (_mediaError != null) ...[
+                                    const SizedBox(height: 8),
+                                    _MediaErrorBanner(
+                                      message: _mediaError!,
+                                      onRetry: _retryMediaPermissions,
+                                      onDismiss: () =>
+                                          setState(() => _mediaError = null),
+                                    ),
+                                  ],
                                   const SizedBox(height: 12),
                                   _MediaControlsBar(
                                     isTeacher: isTeacherHost,
@@ -494,14 +674,36 @@ class _LiveClassroomScreenState extends ConsumerState<LiveClassroomScreen>
                             child: Padding(
                               padding: const EdgeInsets.all(10),
                               child: JitsiClassroomStage(
+                                key: _jitsiStageKey,
                                 roomName: roomName,
                                 displayName: displayName,
                                 isTeacher: isTeacherHost,
                                 isMuted: effectiveMuted,
                                 isCameraOn: _isCameraOn,
+                                domain: _jitsiDomain,
+                                onMediaStateChanged:
+                                    _handleJitsiMediaStateChanged,
+                                onDomainChanged: (d) =>
+                                    setState(() => _jitsiDomain = d),
+                                onError: (msg) {
+                                  if (mounted) {
+                                    setState(() => _mediaError = msg);
+                                  }
+                                },
+                                onConferenceClosed: _leaveClassroom,
                               ),
                             ),
                           ),
+                          if (_mediaError != null)
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(10, 0, 10, 8),
+                              child: _MediaErrorBanner(
+                                message: _mediaError!,
+                                onRetry: _retryMediaPermissions,
+                                onDismiss: () =>
+                                    setState(() => _mediaError = null),
+                              ),
+                            ),
                           Padding(
                             padding: const EdgeInsets.symmetric(horizontal: 10),
                             child: _MediaControlsBar(
@@ -580,63 +782,85 @@ class _MediaControlsBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final muteBtn = ElevatedButton.icon(
+      onPressed: onToggleMute,
+      style: ElevatedButton.styleFrom(
+        backgroundColor:
+            isMuted ? AppColors.error.withValues(alpha: 0.14) : AppColors.primary,
+        foregroundColor: isMuted ? AppColors.error : Colors.white,
+      ),
+      icon: Icon(isMuted ? Icons.mic_off_rounded : Icons.mic_rounded, size: 18),
+      label: Text(
+        !canSpeak
+            ? 'Muted by Teacher'
+            : (isMuted ? 'Unmute Mic' : 'Mic On'),
+      ),
+    );
+
+    final camBtn = OutlinedButton.icon(
+      onPressed: onToggleCamera,
+      icon: Icon(
+        isCameraOn ? Icons.videocam_rounded : Icons.videocam_off_outlined,
+        size: 18,
+      ),
+      label: Text(
+        isCameraOn
+            ? 'Camera On'
+            : (isTeacher ? 'Camera Off' : 'Camera Off (Optional)'),
+      ),
+    );
+
+    final leaveBtn = TextButton.icon(
+      onPressed: onLeave,
+      icon: const Icon(Icons.logout_rounded, size: 16, color: AppColors.error),
+      label: const Text(
+        'Leave Classroom',
+        style: TextStyle(color: AppColors.error),
+      ),
+    );
+
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
         color: context.appSurface,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: context.appBorder),
       ),
-      child: Row(
-        children: [
-          ElevatedButton.icon(
-            onPressed: onToggleMute,
-            style: ElevatedButton.styleFrom(
-              backgroundColor:
-                  isMuted ? AppColors.error.withValues(alpha: 0.14) : AppColors.primary,
-              foregroundColor: isMuted ? AppColors.error : Colors.white,
-            ),
-            icon: Icon(isMuted ? Icons.mic_off_rounded : Icons.mic_rounded, size: 18),
-            label: Text(
-              !canSpeak
-                  ? 'Muted by Teacher'
-                  : (isMuted ? 'Unmute Mic' : 'Mic On'),
-            ),
-          ),
-          const SizedBox(width: 10),
-          OutlinedButton.icon(
-            onPressed: onToggleCamera,
-            icon: Icon(
-              isCameraOn ? Icons.videocam_rounded : Icons.videocam_off_outlined,
-              size: 18,
-            ),
-            label: Text(
-              isCameraOn
-                  ? 'Camera On'
-                  : (isTeacher ? 'Camera Off' : 'Camera Off (Optional)'),
-            ),
-          ),
-          const SizedBox(width: 14),
-          if (description.isNotEmpty)
-            Expanded(
-              child: Text(
-                description,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 12, color: context.appTextMuted),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          if (constraints.maxWidth < 680) {
+            return SizedBox(
+              width: double.infinity,
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [muteBtn, camBtn, leaveBtn],
               ),
-            )
-          else
-            const Spacer(),
-          TextButton.icon(
-            onPressed: onLeave,
-            icon: const Icon(Icons.logout_rounded, size: 16, color: AppColors.error),
-            label: const Text(
-              'Leave Classroom',
-              style: TextStyle(color: AppColors.error),
-            ),
-          ),
-        ],
+            );
+          }
+          return Row(
+            children: [
+              muteBtn,
+              const SizedBox(width: 10),
+              camBtn,
+              const SizedBox(width: 14),
+              if (description.isNotEmpty)
+                Expanded(
+                  child: Text(
+                    description,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 12, color: context.appTextMuted),
+                  ),
+                )
+              else
+                const Spacer(),
+              leaveBtn,
+            ],
+          );
+        },
       ),
     );
   }
@@ -720,14 +944,18 @@ class _ClassroomSidePanel extends StatelessWidget {
                                     children: [
                                       Row(
                                         children: [
-                                          Text(
-                                            msg.senderName,
-                                            style: GoogleFonts.inter(
-                                              fontSize: 12,
-                                              fontWeight: FontWeight.w700,
-                                              color: isTeacherMsg
-                                                  ? AppColors.primary
-                                                  : context.appTextPrimary,
+                                          Flexible(
+                                            child: Text(
+                                              msg.senderName,
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: GoogleFonts.inter(
+                                                fontSize: 12,
+                                                fontWeight: FontWeight.w700,
+                                                color: isTeacherMsg
+                                                    ? AppColors.primary
+                                                    : context.appTextPrimary,
+                                              ),
                                             ),
                                           ),
                                           if (isTeacherMsg) ...[
@@ -882,6 +1110,59 @@ class _ClassroomSidePanel extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+class _MediaErrorBanner extends StatelessWidget {
+  final String message;
+  final VoidCallback onRetry;
+  final VoidCallback onDismiss;
+
+  const _MediaErrorBanner({
+    required this.message,
+    required this.onRetry,
+    required this.onDismiss,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: AppColors.error.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: AppColors.error.withValues(alpha: 0.4)),
+      ),
+      child: Row(
+        children: [
+          const Icon(
+            Icons.mic_off_rounded,
+            size: 18,
+            color: AppColors.error,
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              message,
+              style: TextStyle(
+                fontSize: 12,
+                color: context.appTextPrimary,
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          TextButton(
+            onPressed: onRetry,
+            child: const Text('Retry Permissions'),
+          ),
+          IconButton(
+            visualDensity: VisualDensity.compact,
+            icon: const Icon(Icons.close_rounded, size: 16),
+            onPressed: onDismiss,
+          ),
+        ],
+      ),
     );
   }
 }

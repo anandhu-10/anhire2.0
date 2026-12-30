@@ -117,7 +117,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         ),
         child: Center(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.all(20.0),
+            padding: EdgeInsets.all(
+              MediaQuery.sizeOf(context).width < 420 ? 12.0 : 20.0,
+            ),
             child: ConstrainedBox(
               constraints: const BoxConstraints(
                 maxWidth: AppBreakpoints.maxFormWidth,
@@ -135,7 +137,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     ),
                   ],
                 ),
-                padding: const EdgeInsets.all(32.0),
+                padding: EdgeInsets.all(
+                  MediaQuery.sizeOf(context).width < 420 ? 20.0 : 32.0,
+                ),
                 child: Form(
                   key: _formKey,
                   autovalidateMode: _autoValidate
@@ -417,8 +421,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         const SizedBox(height: 24),
 
                         // Registration Link (Student or Teacher only — never Admin)
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
+                        Wrap(
+                          alignment: WrapAlignment.center,
+                          crossAxisAlignment: WrapCrossAlignment.center,
                           children: [
                             Text(
                               isTeacherPortal

@@ -48,10 +48,15 @@ class StudentProgressScreen extends ConsumerWidget {
             .round()
         : (attendance.isNotEmpty ? 100 : 0);
 
+    final isMobile = MediaQuery.sizeOf(context).width < 600;
+
     return Scaffold(
       backgroundColor: context.appRootBg,
       body: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 24),
+        padding: EdgeInsets.symmetric(
+          horizontal: isMobile ? 14 : 22,
+          vertical: isMobile ? 16 : 24,
+        ),
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(
@@ -60,30 +65,32 @@ class StudentProgressScreen extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
+                Wrap(
+                  spacing: 12,
+                  runSpacing: 12,
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Attendance, Profile & Results',
-                            style: GoogleFonts.inter(
-                              fontSize: 24,
-                              fontWeight: FontWeight.w800,
-                              color: context.appTextPrimary,
-                            ),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Attendance, Profile & Results',
+                          style: GoogleFonts.inter(
+                            fontSize: isMobile ? 21 : 24,
+                            fontWeight: FontWeight.w800,
+                            color: context.appTextPrimary,
                           ),
-                          const SizedBox(height: 4),
-                          Text(
-                            'Track class attendance, completed sessions, aptitude scores, and coding progress',
-                            style: TextStyle(
-                              fontSize: 13.5,
-                              color: context.appTextSecondary,
-                            ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Track class attendance, completed sessions, aptitude scores, and coding progress',
+                          style: TextStyle(
+                            fontSize: 13.5,
+                            color: context.appTextSecondary,
                           ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
                     OutlinedButton.icon(
                       onPressed: () => context.go('/profile'),
@@ -140,8 +147,11 @@ class StudentProgressScreen extends ConsumerWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 4,
+                        alignment: WrapAlignment.spaceBetween,
+                        crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
                           Text(
                             'Student Information',

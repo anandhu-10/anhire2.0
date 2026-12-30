@@ -470,11 +470,14 @@ class _ResponsiveScaffoldState extends State<ResponsiveScaffold> {
     final topBarBg = isDark ? AppColors.bgDarkSurface : AppColors.bgLightCard;
     final screenWidth = MediaQuery.of(context).size.width;
     final isMobile = screenWidth < 600;
+    final isCompactDesktop = screenWidth >= 860 && screenWidth < 1060;
 
     return Container(
       height: 64,
       color: topBarBg,
-      padding: EdgeInsets.symmetric(horizontal: isMobile ? 8 : 16),
+      padding: EdgeInsets.symmetric(
+        horizontal: screenWidth < 380 ? 6 : (isMobile ? 8 : 16),
+      ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
@@ -519,47 +522,62 @@ class _ResponsiveScaffoldState extends State<ResponsiveScaffold> {
                       showBadge: false,
                       showSubtitle: false,
                     )
-                  : const AppLogoWidget(size: 32, textSize: 18),
+                  : AppLogoWidget(
+                      size: 32,
+                      textSize: 18,
+                      showSubtitle: !isCompactDesktop,
+                      showBadge: !isCompactDesktop,
+                    ),
             ),
           ),
 
           // 2. CENTER SECTION: Primary Navigation Links (Desktop)
           if (isDesktop) ...[
             const Spacer(),
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                _TopNavItem(
-                  icon: Icons.dashboard_outlined,
-                  activeIcon: Icons.dashboard,
-                  label: 'Dashboard',
-                  isActive: _isDashboardActive(path),
-                  onTap: () => context.go('/dashboard'),
+            Flexible(
+              flex: 0,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _TopNavItem(
+                      icon: Icons.dashboard_outlined,
+                      activeIcon: Icons.dashboard,
+                      label: 'Dashboard',
+                      isActive: _isDashboardActive(path),
+                      compact: isCompactDesktop,
+                      onTap: () => context.go('/dashboard'),
+                    ),
+                    SizedBox(width: isCompactDesktop ? 2 : 4),
+                    _PracticeNavDropdown(
+                      isActive: _isPracticeActive(path),
+                      compact: isCompactDesktop,
+                      onCodingTap: () => context.go('/coding-problems'),
+                      onAptitudeTap: () => context.go('/aptitude'),
+                      onPracticeHubTap: () => context.go('/practice'),
+                    ),
+                    SizedBox(width: isCompactDesktop ? 2 : 4),
+                    _TopNavItem(
+                      icon: Icons.video_call_outlined,
+                      activeIcon: Icons.video_call,
+                      label: 'Interviews',
+                      isActive: _isInterviewsActive(path),
+                      compact: isCompactDesktop,
+                      onTap: () => context.go('/interviews'),
+                    ),
+                    SizedBox(width: isCompactDesktop ? 2 : 4),
+                    _TopNavItem(
+                      icon: Icons.map_outlined,
+                      activeIcon: Icons.map,
+                      label: 'Roadmap',
+                      isActive: _isRoadmapActive(path),
+                      compact: isCompactDesktop,
+                      onTap: () => context.go('/roadmap'),
+                    ),
+                  ],
                 ),
-                const SizedBox(width: 4),
-                _PracticeNavDropdown(
-                  isActive: _isPracticeActive(path),
-                  onCodingTap: () => context.go('/coding-problems'),
-                  onAptitudeTap: () => context.go('/aptitude'),
-                  onPracticeHubTap: () => context.go('/practice'),
-                ),
-                const SizedBox(width: 4),
-                _TopNavItem(
-                  icon: Icons.video_call_outlined,
-                  activeIcon: Icons.video_call,
-                  label: 'Interviews',
-                  isActive: _isInterviewsActive(path),
-                  onTap: () => context.go('/interviews'),
-                ),
-                const SizedBox(width: 4),
-                _TopNavItem(
-                  icon: Icons.map_outlined,
-                  activeIcon: Icons.map,
-                  label: 'Roadmap',
-                  isActive: _isRoadmapActive(path),
-                  onTap: () => context.go('/roadmap'),
-                ),
-              ],
+              ),
             ),
             const Spacer(),
           ] else ...[
@@ -569,7 +587,7 @@ class _ResponsiveScaffoldState extends State<ResponsiveScaffold> {
           // 3. RIGHT SECTION:
           // Order: [ Search ] [ Notifications ] [ Theme Toggle ] [ Profile Avatar ]
           _HeaderSearchWidget(
-            isDesktop: isDesktop,
+            isDesktop: isDesktop && !isCompactDesktop,
             isDark: isDark,
             borderSubtle: borderSubtle,
           ),
@@ -795,6 +813,7 @@ class _TopNavItem extends StatefulWidget {
   final IconData activeIcon;
   final String label;
   final bool isActive;
+  final bool compact;
   final VoidCallback onTap;
 
   const _TopNavItem({
@@ -802,6 +821,7 @@ class _TopNavItem extends StatefulWidget {
     required this.activeIcon,
     required this.label,
     required this.isActive,
+    this.compact = false,
     required this.onTap,
   });
 
@@ -838,7 +858,10 @@ class _TopNavItemState extends State<_TopNavItem> {
         behavior: HitTestBehavior.opaque,
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 160),
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          padding: EdgeInsets.symmetric(
+            horizontal: widget.compact ? 9 : 14,
+            vertical: 8,
+          ),
           decoration: BoxDecoration(
             color: widget.isActive
                 ? activeBg
@@ -859,7 +882,7 @@ class _TopNavItemState extends State<_TopNavItem> {
                                 : AppColors.textLightPrimary)
                           : inactiveTextColor),
               ),
-              const SizedBox(width: 8),
+              SizedBox(width: widget.compact ? 5 : 8),
               Text(
                 widget.label,
                 style: GoogleFonts.inter(
@@ -889,12 +912,14 @@ class _TopNavItemState extends State<_TopNavItem> {
 // =============================================================================
 class _PracticeNavDropdown extends StatelessWidget {
   final bool isActive;
+  final bool compact;
   final VoidCallback onCodingTap;
   final VoidCallback onAptitudeTap;
   final VoidCallback onPracticeHubTap;
 
   const _PracticeNavDropdown({
     required this.isActive,
+    this.compact = false,
     required this.onCodingTap,
     required this.onAptitudeTap,
     required this.onPracticeHubTap,
@@ -930,7 +955,10 @@ class _PracticeNavDropdown extends StatelessWidget {
         if (val == 'hub') onPracticeHubTap();
       },
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        padding: EdgeInsets.symmetric(
+          horizontal: compact ? 9 : 14,
+          vertical: 8,
+        ),
         decoration: BoxDecoration(
           color: isActive ? activeBg : Colors.transparent,
           borderRadius: BorderRadius.circular(8),
@@ -943,7 +971,7 @@ class _PracticeNavDropdown extends StatelessWidget {
               size: 18,
               color: isActive ? activeTextColor : inactiveTextColor,
             ),
-            const SizedBox(width: 8),
+            SizedBox(width: compact ? 5 : 8),
             Text(
               'Practice',
               style: GoogleFonts.inter(
