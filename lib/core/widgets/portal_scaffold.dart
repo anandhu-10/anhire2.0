@@ -172,88 +172,119 @@ class _PortalScaffoldState extends ConsumerState<PortalScaffold> {
                       if (!isDesktop) ...[
                         IconButton(
                           icon: const Icon(Icons.menu_rounded),
+                          padding: EdgeInsets.zero,
+                          constraints: const BoxConstraints(
+                            minWidth: 36,
+                            minHeight: 36,
+                          ),
                           onPressed: () =>
                               _scaffoldKey.currentState?.openDrawer(),
                         ),
                         const SizedBox(width: 4),
                       ],
-                      Flexible(
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 4,
-                          ),
-                          decoration: BoxDecoration(
-                            color: widget.portalAccent.withValues(alpha: 0.12),
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: Text(
-                            widget.portalTitle,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: GoogleFonts.inter(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w700,
-                              color: widget.portalAccent,
-                            ),
-                          ),
-                        ),
-                      ),
-                      const Spacer(),
-                      IconButton(
-                        tooltip: isCurrentlyDark
-                            ? 'Switch to Light Mode'
-                            : 'Switch to Dark Mode',
-                        icon: Icon(
-                          isCurrentlyDark
-                              ? Icons.light_mode_outlined
-                              : Icons.dark_mode_outlined,
-                          size: 20,
-                        ),
-                        onPressed: () {
-                          ref
-                              .read(settingsProvider.notifier)
-                              .setThemeMode(
-                                isCurrentlyDark
-                                    ? ThemeMode.light
-                                    : ThemeMode.dark,
-                              );
-                        },
-                      ),
-                      if (width >= 420) const SizedBox(width: 4),
-                      IconButton(
-                        tooltip: 'Settings',
-                        icon: const Icon(Icons.settings_outlined, size: 20),
-                        onPressed: () => context.go('/settings'),
-                      ),
-                      if (isDesktop) ...[
-                        const SizedBox(width: 6),
-                        OutlinedButton.icon(
-                          onPressed: () => _confirmLogout(context),
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: AppColors.error,
-                            side: BorderSide(
-                              color: AppColors.error.withValues(alpha: 0.35),
-                            ),
+                      Expanded(
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: Container(
                             padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 8,
+                              horizontal: 10,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: widget.portalAccent.withValues(alpha: 0.12),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Text(
+                              widget.portalTitle,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: GoogleFonts.inter(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w700,
+                                color: widget.portalAccent,
+                              ),
                             ),
                           ),
-                          icon: const Icon(Icons.logout_rounded, size: 16),
-                          label: const Text('Sign Out'),
                         ),
-                      ] else ...[
-                        IconButton(
-                          tooltip: 'Sign Out',
-                          icon: const Icon(
-                            Icons.logout_rounded,
-                            size: 20,
-                            color: AppColors.error,
+                      ),
+                      const SizedBox(width: 8),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          IconButton(
+                            key: const ValueKey('portal_theme_toggle_button'),
+                            tooltip: isCurrentlyDark
+                                ? 'Switch to Light Mode'
+                                : 'Switch to Dark Mode',
+                            padding: EdgeInsets.zero,
+                            constraints: BoxConstraints(
+                              minWidth: width < 420 ? 36 : 40,
+                              minHeight: width < 420 ? 36 : 40,
+                            ),
+                            icon: Icon(
+                              isCurrentlyDark
+                                  ? Icons.light_mode_outlined
+                                  : Icons.dark_mode_outlined,
+                              size: 20,
+                            ),
+                            onPressed: () {
+                              ref
+                                  .read(settingsProvider.notifier)
+                                  .setThemeMode(
+                                    isCurrentlyDark
+                                        ? ThemeMode.light
+                                        : ThemeMode.dark,
+                                  );
+                            },
                           ),
-                          onPressed: () => _confirmLogout(context),
-                        ),
-                      ],
+                          SizedBox(width: width < 420 ? 2 : 6),
+                          IconButton(
+                            key: const ValueKey('portal_settings_button'),
+                            tooltip: 'Settings',
+                            padding: EdgeInsets.zero,
+                            constraints: BoxConstraints(
+                              minWidth: width < 420 ? 36 : 40,
+                              minHeight: width < 420 ? 36 : 40,
+                            ),
+                            icon: const Icon(Icons.settings_outlined, size: 20),
+                            onPressed: () => context.go('/settings'),
+                          ),
+                          SizedBox(width: width < 420 ? 4 : 8),
+                          if (width >= 480)
+                            OutlinedButton.icon(
+                              key: const ValueKey('portal_sign_out_button'),
+                              onPressed: () => _confirmLogout(context),
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: AppColors.error,
+                                side: BorderSide(
+                                  color: AppColors.error.withValues(alpha: 0.35),
+                                ),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 8,
+                                ),
+                              ),
+                              icon: const Icon(Icons.logout_rounded, size: 16),
+                              label: const Text('Sign Out'),
+                            )
+                          else
+                            IconButton(
+                              key: const ValueKey('portal_sign_out_button'),
+                              tooltip: 'Sign Out',
+                              padding: EdgeInsets.zero,
+                              constraints: const BoxConstraints(
+                                minWidth: 36,
+                                minHeight: 36,
+                              ),
+                              icon: const Icon(
+                                Icons.logout_rounded,
+                                size: 20,
+                                color: AppColors.error,
+                              ),
+                              onPressed: () => _confirmLogout(context),
+                            ),
+                        ],
+                      ),
                     ],
                   ),
                 ),

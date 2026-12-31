@@ -102,8 +102,9 @@ void main() {
   Future<void> pumpAndVerifyNoOverflow(
     WidgetTester tester,
     Size viewport,
-    Widget widget,
-  ) async {
+    Widget widget, {
+    Future<void> Function(WidgetTester)? verifyInViewport,
+  }) async {
     final errors = <FlutterErrorDetails>[];
     final prevOnError = FlutterError.onError;
     FlutterError.onError = (details) {
@@ -117,6 +118,9 @@ void main() {
       await tester.pumpWidget(widget);
       await tester.pump(const Duration(milliseconds: 500));
       await tester.pump(const Duration(milliseconds: 500));
+      if (verifyInViewport != null) {
+        await verifyInViewport(tester);
+      }
     } finally {
       tester.view.resetPhysicalSize();
       tester.view.resetDevicePixelRatio();
@@ -176,6 +180,19 @@ void main() {
             tester,
             entry.value,
             MaterialApp.router(routerConfig: router),
+            verifyInViewport: (t) async {
+              final avatarBtn = find.byKey(
+                const ValueKey('profile_avatar_dropdown_button'),
+              );
+              expect(avatarBtn, findsOneWidget);
+              final rightEdge = t.getTopRight(avatarBtn).dx;
+              expect(
+                rightEdge,
+                greaterThanOrEqualTo(entry.value.width - 24.0),
+                reason:
+                    'ResponsiveScaffold right controls must be flush with right edge at ${entry.key}',
+              );
+            },
           );
         },
       );
@@ -210,7 +227,7 @@ void main() {
       );
 
       testWidgets(
-        'PortalScaffold renders Teacher Portal chrome cleanly at ${entry.key}',
+        'PortalScaffold pins Theme/Settings/SignOut flush right at ${entry.key}',
         (tester) async {
           await pumpAndVerifyNoOverflow(
             tester,
@@ -222,32 +239,129 @@ void main() {
               ],
               child: MaterialApp(
                 home: PortalScaffold(
-                  portalTitle: 'TEACHER PORTAL',
-                  portalAccent: AppColors.primary,
+                  portalTitle: 'Admin Portal',
+                  portalAccent: AppColors.interviews,
                   navItems: const [
                     PortalNavItem(
                       label: 'Dashboard',
-                      route: '/teacher/dashboard',
+                      route: '/admin/dashboard',
                       icon: Icons.dashboard_outlined,
                       activeIcon: Icons.dashboard,
                     ),
                     PortalNavItem(
-                      label: 'My Subjects',
-                      route: '/teacher/subjects',
-                      icon: Icons.book_outlined,
-                      activeIcon: Icons.book,
+                      label: 'Teacher Approvals',
+                      route: '/admin/teacher-approvals',
+                      icon: Icons.verified_user_outlined,
+                      activeIcon: Icons.verified_user,
                     ),
                   ],
                   child: const Center(child: Text('Portal Body')),
                 ),
               ),
             ),
+            verifyInViewport: (t) async {
+              final themeBtn = find.byKey(
+                const ValueKey('portal_theme_toggle_button'),
+              );
+              final settingsBtn = find.byKey(
+                const ValueKey('portal_settings_button'),
+              );
+              final signOutBtn = find.byKey(
+                const ValueKey('portal_sign_out_button'),
+              );
+
+              expect(themeBtn, findsOneWidget);
+              expect(settingsBtn, findsOneWidget);
+              expect(signOutBtn, findsOneWidget);
+
+              final themeCenter = t.getCenter(themeBtn);
+              final settingsCenter = t.getCenter(settingsBtn);
+              final signOutCenter = t.getCenter(signOutBtn);
+
+              expect(themeCenter.dx < settingsCenter.dx, isTrue);
+              expect(settingsCenter.dx < signOutCenter.dx, isTrue);
+              expect((themeCenter.dy - settingsCenter.dy).abs(), lessThan(2.0));
+              expect(
+                (settingsCenter.dy - signOutCenter.dy).abs(),
+                lessThan(2.0),
+              );
+
+              final signOutRight = t.getTopRight(signOutBtn).dx;
+              expect(
+                signOutRight,
+                greaterThanOrEqualTo(entry.value.width - 24.0),
+                reason:
+                    'Sign Out must align flush to the extreme top-right corner at ${entry.key} (got $signOutRight vs ${entry.value.width})',
+              );
+            },
           );
 
-          expect(find.text('TEACHER PORTAL'), findsWidgets);
+          expect(find.text('Admin Portal'), findsWidgets);
         },
       );
     }
+
+    testWidgets(
+      'PortalScaffold Theme Toggle, Settings route, and Sign Out dialog work cleanly',
+      (tester) async {
+        final router = GoRouter(
+          initialLocation: '/admin/dashboard',
+          routes: [
+            GoRoute(
+              path: '/admin/dashboard',
+              builder: (context, state) => PortalScaffold(
+                portalTitle: 'Admin Portal',
+                portalAccent: AppColors.interviews,
+                navItems: const [
+                  PortalNavItem(
+                    label: 'Dashboard',
+                    route: '/admin/dashboard',
+                    icon: Icons.dashboard_outlined,
+                    activeIcon: Icons.dashboard,
+                  ),
+                ],
+                child: const Center(child: Text('Admin Body')),
+              ),
+            ),
+            GoRoute(
+              path: '/settings',
+              builder: (context, state) => const Scaffold(
+                body: Center(child: Text('Settings Destination')),
+              ),
+            ),
+          ],
+        );
+
+        await pumpAndVerifyNoOverflow(
+          tester,
+          const Size(1366, 768),
+          ProviderScope(
+            overrides: [
+              authStateProvider.overrideWith((ref) => Stream.value(null)),
+              appUserProvider.overrideWith((ref) => Stream.value(sampleUser)),
+            ],
+            child: MaterialApp.router(routerConfig: router),
+          ),
+          verifyInViewport: (t) async {
+            // 1. Toggle Dark Mode
+            await t.tap(find.byKey(const ValueKey('portal_theme_toggle_button')));
+            await t.pumpAndSettle();
+
+            // 2. Tap Sign Out -> shows confirmation dialog
+            await t.tap(find.byKey(const ValueKey('portal_sign_out_button')));
+            await t.pumpAndSettle();
+            expect(find.text('Confirm Sign Out'), findsOneWidget);
+            await t.tap(find.text('Cancel'));
+            await t.pumpAndSettle();
+
+            // 3. Tap Settings icon -> navigates to /settings
+            await t.tap(find.byKey(const ValueKey('portal_settings_button')));
+            await t.pumpAndSettle();
+            expect(find.text('Settings Destination'), findsOneWidget);
+          },
+        );
+      },
+    );
 
     testWidgets(
       'LoginScreen and SignupScreen render cleanly on smallest mobile (360x800)',
